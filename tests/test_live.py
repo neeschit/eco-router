@@ -1,4 +1,4 @@
-"""AC8: real providers through the gateway. Skipped unless keys are in the environment
+"""AC9: real providers through the gateway. Skipped unless keys are in the environment
 (AWS_BEARER_TOKEN_BEDROCK, DEEPSEEK_API_KEY, ANTHROPIC_API_KEY). Run: pytest -m live -s"""
 import json
 import os

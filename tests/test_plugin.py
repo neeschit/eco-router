@@ -161,6 +161,25 @@ def test_orchestrator_verifies_deepseek_before_switching():
     assert text.index("eco verify deepseek") < text.index("eco coder -p <project>")
 
 
+def test_spec_documents_deepseek_as_the_default_coder():
+    text = (ROOT / "docs" / "SPEC.md").read_text()
+    assert "DeepSeek is the default coder" in text
+    assert "eco coder [haiku|ergo|deepseek|off] -p P" in text and "(no value → `deepseek`)" in text
+
+
+def test_gitignore_ignores_worktrees_but_not_the_build_skill():
+    if not (ROOT / ".git").exists():
+        pytest.skip("not a git checkout")
+    def ignored(path):
+        return subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", "--no-index", path],
+                              capture_output=True).returncode == 0
+    assert not ignored("plugin/skills/build/SKILL.md")
+    assert ignored(".claude/worktrees/example")
+    tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files", "--error-unmatch",
+                              "plugin/skills/build/SKILL.md"], capture_output=True)
+    assert tracked.returncode == 0
+
+
 def test_doctrine_routes_to_the_four_modes():
     d = (PLUGIN / "ORCHESTRATOR.md").read_text()
     for n in SKILLS:
