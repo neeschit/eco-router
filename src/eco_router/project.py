@@ -136,9 +136,8 @@ def warning(project: Path) -> str | None:
     st = state(project)
     in_session = os.environ.get("CLAUDECODE") == "1"      # a plain terminal is not a session
     if in_session and (st["coder"] or st["orch"]) and os.environ.get("ANTHROPIC_BASE_URL") != GATEWAY_URL:
-        return ("This session is not routed through the gateway, so eco agents will fail with 404 "
-                "(model `eco-low` does not exist). Either it started before eco was switched on (open a new "
-                "session), or the Claude desktop app pinned ANTHROPIC_BASE_URL, which project settings cannot "
-                "override: then start `claude` from a terminal in the project instead. "
-                "Tell the operator; do not dispatch eco agents here.")
+        return ("This session is not routed through the gateway (it started before eco was switched on, or the "
+                "desktop app pinned ANTHROPIC_BASE_URL), so the Agent tool cannot reach eco models: dispatching "
+                "eco-team agents that way fails with a 404. Run them with `eco run <agent> -p <worktree> "
+                "--brief-file <file>` instead, or open a new session from a terminal.")
     return None

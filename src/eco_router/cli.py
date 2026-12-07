@@ -2,7 +2,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import agents, cachetest, config, gateway, hook, keys, project as proj, verify
+from . import agents, cachetest, config, gateway, hook, keys, project as proj, run as runner, verify
 
 
 def _proj(a) -> Path:
@@ -131,6 +131,14 @@ def cmd_keys(a) -> int:
     return keys.revoke(a.yes, a.id, a.user)
 
 
+def cmd_run(a) -> int:
+    brief = Path(a.brief_file).read_text() if a.brief_file else a.brief
+    if not brief:
+        print("eco: give --brief or --brief-file", file=sys.stderr)
+        return 2
+    return runner.run(_proj(a), a.agent, brief, a.permission_mode, a.allowed_tools)
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="eco")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -191,6 +199,12 @@ def build_parser():
     s.add_argument("--managed-policy", action="store_true", help="attach AmazonBedrockLimitedAccess instead of the ergo-scoped inline policy")
     s.add_argument("--yes", action="store_true")
     s.add_argument("--dry-run", action="store_true")
+    s = add("run", cmd_run)
+    s.add_argument("agent", help="eco-team agent, e.g. coder, engine-coder, test-coder")
+    s.add_argument("--brief")
+    s.add_argument("--brief-file")
+    s.add_argument("--permission-mode", default="acceptEdits")
+    s.add_argument("--allowed-tools", default="Bash Read Edit Write")
     add("off", cmd_off)
     add("status", cmd_status)
     return p
