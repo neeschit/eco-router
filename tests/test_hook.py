@@ -50,5 +50,6 @@ def test_foreign_hooks_survive_off(project, eco):
 
 def test_context_warns_when_session_not_on_gateway(project, eco, monkeypatch):
     eco("coder", "ergo", "-p", project)
+    monkeypatch.setenv("CLAUDECODE", "1")
     monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
     assert "new session" in ctx(eco, project)

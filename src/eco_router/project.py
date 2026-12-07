@@ -134,7 +134,8 @@ def warning(project: Path) -> str | None:
     """Eco is switched on for the project, but this session is not routed through the gateway
     (Claude Code reads settings env at startup, so it was opened before the switch)."""
     st = state(project)
-    if (st["coder"] or st["orch"]) and os.environ.get("ANTHROPIC_BASE_URL") != GATEWAY_URL:
+    in_session = os.environ.get("CLAUDECODE") == "1"      # a plain terminal is not a session
+    if in_session and (st["coder"] or st["orch"]) and os.environ.get("ANTHROPIC_BASE_URL") != GATEWAY_URL:
         return ("This session started before eco was switched on, so it is not routed through the gateway "
                 "and eco agents will fail with 404 (model `eco-low` does not exist). "
                 "Tell the operator to open a new session; do not dispatch eco agents here.")

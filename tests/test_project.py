@@ -102,6 +102,7 @@ def test_writes_nothing_outside_dot_claude(project, eco):
 def test_status_warns_when_session_predates_the_switch(project, eco, monkeypatch):
     from eco_router.config import GATEWAY_URL
     eco("coder", "deepseek", "-p", project)
+    monkeypatch.setenv("CLAUDECODE", "1")
     monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
     st = json.loads(eco("status", "-p", project)[1])
     assert "new session" in st["warning"]
@@ -110,5 +111,12 @@ def test_status_warns_when_session_predates_the_switch(project, eco, monkeypatch
 
 
 def test_status_no_warning_when_off(project, eco, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
+    assert "warning" not in json.loads(eco("status", "-p", project)[1])
+
+
+def test_status_no_warning_in_a_plain_terminal(project, eco, monkeypatch):
+    eco("coder", "deepseek", "-p", project)
+    monkeypatch.delenv("CLAUDECODE", raising=False)
     monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
     assert "warning" not in json.loads(eco("status", "-p", project)[1])
