@@ -6,8 +6,8 @@ Per project and per session you choose which backend runs the **coder** agents a
 the **orchestrator**. Haiku is a third coder option, so all three can be compared.
 
 ## Concepts
-- **Backends** (coder): `haiku`, `ergo`, `deepseek`. **Orchestrator models**: `haiku`, `ergo`,
-  `deepseek-flash`, `deepseek-pro`, exposed in `/model` as `claude-eco-<name>`.
+- **Backends** (coder): `haiku`, `ergo`, `deepseek`; **DeepSeek is the default coder**. **Orchestrator models**:
+  `haiku`, `ergo`, `deepseek-flash`, `deepseek-pro`, exposed in `/model` as `claude-eco-<name>`.
 - **Tiers**: agents point at `eco-low|eco-medium|eco-high`. The request header `x-litellm-tags: <backend>`
   picks the backend. Ergo tiers set reasoning effort; DeepSeek all tiers = flash; Haiku = all tiers.
 - **eco agents**: `eco-<name>.md`, generated from the originals (only `name`, `description`, `model` differ).
@@ -16,7 +16,7 @@ the **orchestrator**. Haiku is a third coder option, so all three can be compare
   Nothing outside `<project>/.claude/` is written. No secrets are written anywhere.
 
 ## Commands
-`eco config [--out F] [--upstream backend=URL ...]` · `eco coder <haiku|ergo|deepseek|off> -p P` ·
+`eco config [--out F] [--upstream backend=URL ...]` · `eco coder [haiku|ergo|deepseek|off] -p P` (no value → `deepseek`) ·
 `eco orch <haiku|ergo|deepseek-flash|deepseek-pro|off> -p P` · `eco off -p P` · `eco status -p P` ·
 `eco agents sync [--check] [--agents a,b] -p P` · `eco hook session-start -p P` ·
 `eco cache-test --base-url U --model M ... [--api anthropic|openai]` · `eco gateway start|stop|status`
@@ -38,7 +38,9 @@ the **orchestrator**. Haiku is a third coder option, so all three can be compare
 - **AC6 routing (integration)**: with stub upstreams, `eco-low` + tag `ergo`/`deepseek`/`haiku` reaches the matching
   stub; `/v1/models` lists the `claude-eco-*` models; requests without the gateway key are rejected.
 - **AC7 gateway lifecycle (integration)**: `start` is idempotent and `status`/`stop` reflect reality, on a chosen port.
-- **AC8 live (skipped without keys)**: each backend, through the gateway, passes `cache-test` at ≥ 0.8.
+- **AC8 default coder**: `eco coder -p P` with no value sets `deepseek`; it passes the same cache-verification
+  gate as a named backend (unverified → exit 2, hinting `eco verify deepseek`; `--force` skips the gate).
+- **AC9 live (skipped without keys)**: each backend, through the gateway, passes `cache-test` at ≥ 0.8.
 
 ## Out of scope for this climb
 `eco bakeoff`, the `/eco` slash command, applying anything to learning-is-fun, installing a launchd service.
