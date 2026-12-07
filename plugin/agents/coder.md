@@ -1,6 +1,6 @@
 ---
 name: coder
-description: Eco model, low tier. Implementation and tests from a precise plan.
+description: "Eco model, low tier. Implementation and tests from a precise plan."
 model: eco-low
 effort: low
 tools: Bash, Read, Edit, Write

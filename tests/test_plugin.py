@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 from eco_router.agents import TIER
 
@@ -27,8 +28,7 @@ ALLOWED_KEYS = {"name", "description", "model", "effort", "tools", "disallowedTo
 
 def front(name):
     text = (PLUGIN / "agents" / f"{name}.md").read_text()
-    block = text.split("---")[1]
-    return dict(re.findall(r"^(\w+): (.*)$", block, re.M)), text
+    return yaml.safe_load(text.split("---")[1]), text
 
 
 def test_manifest_and_marketplace():
@@ -113,7 +113,7 @@ SKILLS = {"build": {"plan-writer", "easy-plan-writer", "architect", "engine-code
 def skill(name):
     text = (PLUGIN / "skills" / name / "SKILL.md").read_text()
     _, fm, body = text.split("---", 2)
-    return dict(re.findall(r"^(\w+): (.*)$", fm, re.M)), body
+    return yaml.safe_load(fm), body
 
 
 @pytest.mark.parametrize("name", SKILLS)
@@ -158,3 +158,12 @@ def test_doctrine_routes_to_the_four_modes():
         assert f"eco-team:{n}" in d, n
     assert "try" in d.lower() and "only when the operator" in d.lower()
     assert len(d.split()) < 900
+
+
+ALL_MD = sorted([*(PLUGIN / "agents").glob("*.md"), *(PLUGIN / "skills").glob("*/SKILL.md")])
+
+
+@pytest.mark.parametrize("path", ALL_MD, ids=lambda p: str(p.relative_to(PLUGIN)))
+def test_frontmatter_is_strictly_valid_yaml(path):
+    fm = yaml.safe_load(path.read_text().split("---")[1])
+    assert isinstance(fm, dict) and all(isinstance(fm[k], str) for k in ("name", "description"))

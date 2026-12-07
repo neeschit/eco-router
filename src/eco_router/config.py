@@ -40,7 +40,7 @@ def build(upstream: dict[str, str] | None = None, region: str | None = None) -> 
                        "litellm_params": {**_params(backend, model, effort, up, region), "tags": every}})
     for backend in BACKENDS:
         for tier in TIERS:
-            model = "deepseek-v4-pro" if tier == "high" else "deepseek-flash"
+            model = "deepseek-flash"
             models.append({"model_name": f"eco-{tier}",
                            "litellm_params": {**_params(backend, model, tier, up, region), "tags": [backend]}})
     return {"model_list": models,

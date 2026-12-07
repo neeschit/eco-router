@@ -1,6 +1,6 @@
 ---
 name: try
-description: Use only when the operator calls the work a try, spike or mock-up and it is not meant for main.
+description: "Use only when the operator calls the work a try, spike or mock-up and it is not meant for main."
 ---
 
 # Try

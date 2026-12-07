@@ -1,6 +1,6 @@
 ---
 name: researcher
-description: Eco model, high tier. Read-only sweeps of docs, reports and code to answer a design question with cited evidence; web research only when the brief asks for it.
+description: "Eco model, high tier. Read-only sweeps of docs, reports and code to answer a design question with cited evidence; web research only when the brief asks for it."
 model: eco-high
 effort: high
 tools: Bash, Read, Write, WebFetch, WebSearch

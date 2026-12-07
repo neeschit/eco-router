@@ -37,11 +37,10 @@ def test_ergo_tiers_set_reasoning_effort(eco):
     assert eff == {"eco-low": "low", "eco-medium": "medium", "eco-high": "high"}
 
 
-def test_deepseek_high_is_pro_others_flash(eco):
+def test_deepseek_every_tier_is_flash(eco):
     m = {e["model_name"]: e["litellm_params"]["model"]
          for e in cfg(eco)["model_list"] if e["litellm_params"].get("tags") == ["deepseek"]}
-    assert m == {"eco-low": "deepseek/deepseek-flash", "eco-medium": "deepseek/deepseek-flash",
-                 "eco-high": "deepseek/deepseek-v4-pro"}
+    assert m == {t: "deepseek/deepseek-flash" for t in ("eco-low", "eco-medium", "eco-high")}
 
 
 def test_credentials_are_env_refs_never_literals(eco):

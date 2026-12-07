@@ -1,6 +1,6 @@
 ---
 name: quick
-description: Use when the operator says quick, small, just or tweak, or the change is only docs, config or instructions, with nothing to design.
+description: "Use when the operator says quick, small, just or tweak, or the change is only docs, config or instructions, with nothing to design."
 ---
 
 # Quick change

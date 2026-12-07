@@ -9,7 +9,7 @@ the **orchestrator**. Haiku is a third coder option, so all three can be compare
 - **Backends** (coder): `haiku`, `ergo`, `deepseek`. **Orchestrator models**: `haiku`, `ergo`,
   `deepseek-flash`, `deepseek-pro`, exposed in `/model` as `claude-eco-<name>`.
 - **Tiers**: agents point at `eco-low|eco-medium|eco-high`. The request header `x-litellm-tags: <backend>`
-  picks the backend. Ergo tiers set reasoning effort; DeepSeek low/medium = flash, high = pro; Haiku = all tiers.
+  picks the backend. Ergo tiers set reasoning effort; DeepSeek all tiers = flash; Haiku = all tiers.
 - **eco agents**: `eco-<name>.md`, generated from the originals (only `name`, `description`, `model` differ).
   Originals are never modified. Tier comes from `effort:` (low→low, medium→medium, high/xhigh/max→high, none→medium).
 - **State** lives in `<project>/.claude/settings.local.json` (env + SessionStart hook) and `<project>/.claude/eco.json`.

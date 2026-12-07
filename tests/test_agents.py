@@ -1,5 +1,7 @@
 import re
 
+import yaml
+
 AGENTS = "coder,engine-coder,plan-writer,diff-reviewer"
 
 
@@ -26,7 +28,7 @@ def test_only_name_description_model_differ(project, eco):
     a, b = (d / "coder.md").read_text().splitlines(), (d / "eco-coder.md").read_text().splitlines()
     assert len(a) == len(b)
     assert {i for i, (x, y) in enumerate(zip(a, b)) if x != y} == {1, 2, 3}
-    assert b[2].startswith("description: [eco] ")
+    assert yaml.safe_load("\n".join(b[1:4]))["description"].startswith("[eco] ")
 
 
 def test_originals_untouched(project, eco):
@@ -59,3 +61,21 @@ def test_default_list_skips_non_coder_agents(project, eco):
     eco("agents", "sync", "-p", project)
     assert not (project / ".claude" / "agents" / "eco-architect.md").exists()
     assert (project / ".claude" / "agents" / "eco-coder.md").exists()
+
+
+def strict(path):
+    return yaml.safe_load(path.read_text().split("---")[1])
+
+
+def test_generated_frontmatter_is_valid_yaml_even_for_awkward_descriptions(project, eco):
+    d = project / ".claude" / "agents"
+    # plain value with ": " (invalid strict YAML, but what real agent files contain), and a quoted one
+    (d / "coder.md").write_text((d / "coder.md").read_text().replace(
+        "description: Sonnet, low effort. Implementation.", "description: Sonnet, low effort. Peer: reviews things."))
+    (d / "engine-coder.md").write_text((d / "engine-coder.md").read_text().replace(
+        "description: Sonnet, medium effort. Engine code.", 'description: "Quoted: engine \\"code\\"."'))
+    sync(eco, project)
+    assert strict(d / "eco-coder.md")["description"].startswith("[eco] Sonnet, low effort.")
+    assert "Peer: reviews things." in strict(d / "eco-coder.md")["description"]
+    assert strict(d / "eco-engine-coder.md")["description"] == '[eco] Quoted: engine "code".'
+    assert strict(d / "eco-plan-writer.md")["model"] == "eco-high"

@@ -1,6 +1,6 @@
 ---
 name: fix
-description: Use when something is broken, wrong or got worse: a defect report, a failing test, a regression. Find the root cause before fixing.
+description: "Use when something is broken, wrong or got worse: a defect report, a failing test, a regression. Find the root cause before fixing."
 ---
 
 # Fix

@@ -1,6 +1,6 @@
 ---
 name: easy-plan-writer
-description: Eco model, high tier. Write the task plan for an easy batch (one area, no new semantics).
+description: "Eco model, high tier. Write the task plan for an easy batch (one area, no new semantics)."
 model: eco-high
 effort: high
 tools: Bash, Read, Edit, Write

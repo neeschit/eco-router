@@ -1,4 +1,5 @@
 """Generate eco-<name>.md agents from originals: only name, description and model differ."""
+import json
 import re
 import sys
 from pathlib import Path
@@ -10,6 +11,18 @@ TIER = {"low": "low", "medium": "medium", "high": "high", "xhigh": "high", "max"
 
 def agents_dir(project: Path) -> Path:
     return project / ".claude" / "agents"
+
+
+def _plain(raw: str) -> str:
+    """The text of a frontmatter value, whether it was written plain, 'single' or "double" quoted."""
+    if raw.startswith('"') and raw.endswith('"') and len(raw) > 1:
+        try:
+            return json.loads(raw)
+        except ValueError:
+            return raw[1:-1]
+    if raw.startswith("'") and raw.endswith("'") and len(raw) > 1:
+        return raw[1:-1].replace("''", "'")
+    return raw
 
 
 def generate(text: str) -> str | None:
@@ -31,7 +44,7 @@ def generate(text: str) -> str | None:
             if re.match(r"name:\s", l):
                 l = re.sub(r"name:\s*(\S+)", r"name: eco-\1", l, count=1)
             elif re.match(r"description:\s", l):
-                l = re.sub(r"description:\s*", "description: [eco] ", l, count=1)
+                l = "description: " + json.dumps("[eco] " + _plain(l.split(":", 1)[1].strip()), ensure_ascii=False) + "\n"
             elif re.match(r"model:\s", l):
                 seen_model, l = True, f"model: eco-{tier}\n"
         out.append(l)

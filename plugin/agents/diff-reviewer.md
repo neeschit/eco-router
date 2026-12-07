@@ -1,6 +1,6 @@
 ---
 name: diff-reviewer
-description: Eco model, low tier. Scoped re-review of a small diff against its brief.
+description: "Eco model, low tier. Scoped re-review of a small diff against its brief."
 model: eco-low
 effort: low
 tools: Bash, Read

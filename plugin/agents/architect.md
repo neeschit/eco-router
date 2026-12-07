@@ -1,6 +1,6 @@
 ---
 name: architect
-description: Opus, xhigh effort. The orchestrator's peer: reviews plans against the operator's request, rules on design judgment, and after the branch review checks the problem is solved.
+description: "Opus, xhigh effort. The orchestrator's peer: reviews plans against the operator's request, rules on design judgment, and after the branch review checks the problem is solved."
 model: opus
 effort: xhigh
 tools: Bash, Read, Write

@@ -1,6 +1,6 @@
 ---
 name: engine-coder
-description: Eco model, medium tier. Implementation from a plan in the core logic: data model, API, sync, auth and shared libraries.
+description: "Eco model, medium tier. Implementation from a plan in the core logic: data model, API, sync, auth and shared libraries."
 model: eco-medium
 effort: medium
 tools: Bash, Read, Edit, Write

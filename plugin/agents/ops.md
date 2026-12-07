@@ -1,6 +1,6 @@
 ---
 name: ops
-description: Haiku, high effort. Operations: commits, PR bodies and creation, status updates, packaging, brief refreshes, one-line fixes.
+description: "Haiku, high effort. Operations: commits, PR bodies and creation, status updates, packaging, brief refreshes, one-line fixes."
 model: haiku
 effort: high
 tools: Bash, Read, Edit, Write

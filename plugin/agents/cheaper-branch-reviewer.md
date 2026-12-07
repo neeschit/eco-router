@@ -1,6 +1,6 @@
 ---
 name: cheaper-branch-reviewer
-description: Eco model, high tier. Review the whole branch before the PR and fix what it finds in the same pass (lead branch cleaner); reports what it changed.
+description: "Eco model, high tier. Review the whole branch before the PR and fix what it finds in the same pass (lead branch cleaner); reports what it changed."
 model: eco-high
 effort: high
 tools: Bash, Read, Edit, Write
