@@ -23,6 +23,26 @@ def test_unverified_backend_is_refused(project, eco, eco_home):
     assert settings(project) == {}
 
 
+def unverify_backend(home, backend):
+    p = home / "verified.json"
+    data = json.loads(p.read_text())
+    data.pop(backend, None)
+    p.write_text(json.dumps(data))
+
+
+def test_default_coder_is_refused_until_deepseek_is_verified(project, eco, eco_home):
+    unverify_backend(eco_home, "deepseek")
+    rc, _, err = eco("coder", "-p", project)
+    assert rc == 2 and "eco verify deepseek" in err
+    assert settings(project) == {} and not (project / ".claude" / "eco.json").exists()
+
+
+def test_force_skips_the_gate_for_the_default_coder(project, eco, eco_home):
+    unverify_backend(eco_home, "deepseek")
+    assert eco("coder", "--force", "-p", project)[0] == 0
+    assert json.loads((project / ".claude" / "eco.json").read_text())["coder"] == "deepseek"
+
+
 def test_force_overrides_the_gate(project, eco, eco_home):
     unverify(eco_home)
     assert eco("coder", "ergo", "--force", "-p", project)[0] == 0

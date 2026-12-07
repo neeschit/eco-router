@@ -7,6 +7,45 @@ from conftest import settings
 KEY_HDR = "x-litellm-api-key: Bearer sk-eco-local"
 
 
+def eco_state(project):
+    p = project / ".claude" / "eco.json"
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def test_coder_without_a_value_sets_deepseek(project, eco):
+    rc, _, err = eco("coder", "-p", project)
+    assert rc == 0, err
+    assert eco_state(project)["coder"] == "deepseek"
+    assert settings(project)["env"]["ANTHROPIC_CUSTOM_HEADERS"].endswith("x-litellm-tags: deepseek")
+
+
+def test_coder_without_a_value_ends_where_explicit_deepseek_does(project, eco):
+    assert eco("coder", "-p", project)[0] == 0
+    default_env, default_state = settings(project)["env"], eco_state(project)
+    assert eco("coder", "deepseek", "-p", project)[0] == 0
+    assert (settings(project)["env"], eco_state(project)) == (default_env, default_state)
+
+
+@pytest.mark.parametrize("value", ["haiku", "ergo"])
+def test_explicit_coder_backends_still_switch(project, eco, value):
+    assert eco("coder", value, "-p", project)[0] == 0
+    assert eco_state(project)["coder"] == value
+    assert settings(project)["env"]["ANTHROPIC_CUSTOM_HEADERS"].endswith(f"x-litellm-tags: {value}")
+
+
+def test_explicit_off_still_removes_the_coder(project, eco):
+    eco("coder", "haiku", "-p", project)
+    assert eco("coder", "off", "-p", project)[0] == 0
+    assert (eco_state(project) or {}).get("coder") is None
+    assert "ANTHROPIC_CUSTOM_HEADERS" not in settings(project).get("env", {})
+
+
+def test_orch_without_a_value_is_still_a_usage_error(project, eco):
+    rc, _, err = eco("orch", "-p", project)
+    assert rc == 2 and "value" in err
+    assert settings(project) == {} and eco_state(project) is None
+
+
 def test_coder_sets_gateway_env_with_tag(project, eco):
     assert eco("coder", "ergo", "-p", project)[0] == 0
     env = settings(project)["env"]

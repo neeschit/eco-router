@@ -151,6 +151,16 @@ def test_try_is_never_for_main_and_quick_stops_when_it_grows():
     assert "eco-team:build" in skill("quick")[1] and "eco-team:build" in skill("fix")[1]
 
 
+def test_readme_verifies_deepseek_before_switching():
+    text = (ROOT / "README.md").read_text()
+    assert text.index("eco verify deepseek") < text.index("eco coder -p <project>")
+
+
+def test_orchestrator_verifies_deepseek_before_switching():
+    text = (PLUGIN / "ORCHESTRATOR.md").read_text()
+    assert text.index("eco verify deepseek") < text.index("eco coder -p <project>")
+
+
 def test_doctrine_routes_to_the_four_modes():
     d = (PLUGIN / "ORCHESTRATOR.md").read_text()
     for n in SKILLS:

@@ -25,6 +25,23 @@ def test_key_report_never_contains_secret_values(tmp_path, monkeypatch):
     assert "supersecret" not in repr(gateway.key_report())
 
 
+def test_up_with_no_coder_points_at_deepseek_verification_first(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(gateway, "start", lambda *a, **k: 0)
+    monkeypatch.chdir(tmp_path)
+    assert main(["up"]) == 0
+    out = capsys.readouterr().out
+    assert "eco verify deepseek" in out and "eco coder -p <project>" in out
+
+
+def test_up_with_a_coder_set_prints_no_next_step(project, eco, monkeypatch, capsys):
+    assert eco("coder", "-p", project)[0] == 0
+    monkeypatch.setattr(gateway, "start", lambda *a, **k: 0)
+    monkeypatch.chdir(project)
+    assert main(["up"]) == 0
+    out = capsys.readouterr().out
+    assert "eco verify deepseek" not in out and "eco coder -p <project>" not in out
+
+
 @pytest.mark.integration
 def test_up_starts_without_keys_names_missing_backends_and_down_stops(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("ECO_ENV_FILE", str(tmp_path / "none"))
