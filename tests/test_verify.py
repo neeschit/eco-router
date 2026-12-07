@@ -30,9 +30,26 @@ def unverify_backend(home, backend):
     p.write_text(json.dumps(data))
 
 
-def test_default_coder_is_refused_until_deepseek_is_verified(project, eco, eco_home):
+def test_default_coder_falls_back_to_haiku_until_deepseek_is_verified(project, eco, eco_home):
     unverify_backend(eco_home, "deepseek")
     rc, _, err = eco("coder", "-p", project)
+    assert rc == 0
+    assert "deepseek not usable" in err and "using haiku" in err and "eco verify deepseek" in err
+    assert json.loads((project / ".claude" / "eco.json").read_text())["coder"] == "haiku"
+    assert settings(project)["env"]["ANTHROPIC_CUSTOM_HEADERS"].endswith("x-litellm-tags: haiku")
+
+
+def test_default_coder_falls_back_when_verification_has_expired(project, eco, eco_home):
+    (eco_home / "verified.json").write_text(json.dumps(
+        {"deepseek": {"hit_rate": 0.95, "at": time.time() - 15 * 86400}}))
+    rc, _, err = eco("coder", "-p", project)
+    assert rc == 0 and "expired" in err and "using haiku" in err
+    assert json.loads((project / ".claude" / "eco.json").read_text())["coder"] == "haiku"
+
+
+def test_explicit_unverified_deepseek_is_still_refused(project, eco, eco_home):
+    unverify_backend(eco_home, "deepseek")
+    rc, _, err = eco("coder", "deepseek", "-p", project)
     assert rc == 2 and "eco verify deepseek" in err
     assert settings(project) == {} and not (project / ".claude" / "eco.json").exists()
 
@@ -41,6 +58,13 @@ def test_force_skips_the_gate_for_the_default_coder(project, eco, eco_home):
     unverify_backend(eco_home, "deepseek")
     assert eco("coder", "--force", "-p", project)[0] == 0
     assert json.loads((project / ".claude" / "eco.json").read_text())["coder"] == "deepseek"
+
+
+def test_force_sets_an_explicit_unverified_deepseek(project, eco, eco_home):
+    unverify_backend(eco_home, "deepseek")
+    assert eco("coder", "deepseek", "--force", "-p", project)[0] == 0
+    assert json.loads((project / ".claude" / "eco.json").read_text())["coder"] == "deepseek"
+    assert settings(project)["env"]["ANTHROPIC_CUSTOM_HEADERS"].endswith("x-litellm-tags: deepseek")
 
 
 def test_force_overrides_the_gate(project, eco, eco_home):
@@ -85,6 +109,18 @@ def test_verification_expires_after_14_days(project, eco, eco_home):
     (eco_home / "verified.json").write_text(json.dumps({"ergo": {"hit_rate": 1, "at": time.time() - 15 * 86400}}))
     rc, _, err = eco("coder", "ergo", "-p", project)
     assert rc == 2 and "expired" in err
+
+
+def test_status_shows_the_effective_coder_and_fallback(project, eco, eco_home):
+    eco("coder", "deepseek", "-p", project)
+    st = json.loads(eco("status", "-p", project)[1])
+    assert (st["effective"], st["fallback"]) == ("deepseek", None)
+    unverify_backend(eco_home, "deepseek")
+    st = json.loads(eco("status", "-p", project)[1])
+    assert st["effective"] == "haiku" and "eco verify deepseek" in st["fallback"]
+    eco("off", "-p", project)
+    st = json.loads(eco("status", "-p", project)[1])
+    assert (st["effective"], st["fallback"]) == (None, None)
 
 
 def test_status_shows_verification(project, eco, eco_home):

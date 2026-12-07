@@ -97,6 +97,24 @@ def test_doctrine_makes_the_session_an_orchestrator():
     assert len(d.split()) < 900                               # read on every session start
 
 
+def test_doctrine_reads_the_effective_backend_and_the_fallback():
+    d = (PLUGIN / "ORCHESTRATOR.md").read_text()
+    assert "`effective`" in d and "`fallback`" in d
+    assert "haiku" in d and "problem" in d.lower()
+
+
+def test_marketplace_owner_is_neeschit_and_still_lists_eco_team():
+    mk = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text())
+    assert mk["owner"]["name"] == "neeschit"
+    assert [(p["name"], p["source"]) for p in mk["plugins"]] == [("eco-team", "./plugin")]
+
+
+def test_readme_names_eco_install_and_the_shared_project_form():
+    text = (ROOT / "README.md").read_text()
+    assert "eco install" in text
+    assert "eco install --project <dir> --shared" in text
+
+
 def test_doctrine_names_trailers_per_backend():
     d = (PLUGIN / "ORCHESTRATOR.md").read_text()
     assert "Amazon Ergo 1.0" in d and "DeepSeek" in d and "Claude Haiku" in d
