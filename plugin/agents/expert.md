@@ -1,6 +1,6 @@
 ---
 name: expert
-description: "Opus, max effort. Only when stuck: a coder or the plan-writer has failed twice, or no one can name the root cause. Never a first dispatch."
+description: "Opus, max effort. Only when stuck: a coder has failed twice, or no one can name the root cause. Never a first dispatch."
 model: opus
 effort: max
 tools: Bash, Read, Edit, Write, WebFetch, WebSearch

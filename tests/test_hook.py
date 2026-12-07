@@ -18,7 +18,8 @@ def test_context_names_backend_and_dispatch_map(project, eco):
     eco("agents", "sync", "-p", project); eco("coder", "ergo", "-p", project)
     c = ctx(eco, project)
     assert "ECO MODE" in c and "ergo" in c
-    assert "coder -> eco-coder" in c and "plan-writer -> eco-plan-writer" in c
+    assert "coder -> eco-coder" in c and "test-coder -> eco-test-coder" in c
+    assert "plan-writer" not in c
     assert "architect -> " not in c
 
 

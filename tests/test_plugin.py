@@ -14,11 +14,11 @@ ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / "plugin"
 TOOLS = {
     "architect": "Bash, Read, Write", "expert": "Bash, Read, Edit, Write, WebFetch, WebSearch",
-    "plan-writer": "Bash, Read, Edit, Write", "easy-plan-writer": "Bash, Read, Edit, Write",
+    "test-coder": "Bash, Read, Edit, Write",
     "coder": "Bash, Read, Edit, Write", "engine-coder": "Bash, Read, Edit, Write",
     "cheaper-branch-reviewer": "Bash, Read, Edit, Write", "diff-reviewer": "Bash, Read",
     "researcher": "Bash, Read, Write, WebFetch, WebSearch", "ops": "Bash, Read, Edit, Write"}
-EFFORT = {"architect": "xhigh", "expert": "max", "plan-writer": "xhigh", "easy-plan-writer": "high",
+EFFORT = {"architect": "xhigh", "expert": "max", "test-coder": "high",
           "coder": "low", "engine-coder": "medium", "cheaper-branch-reviewer": "high",
           "diff-reviewer": "low", "researcher": "high", "ops": "high"}
 FIXED = {"architect": "opus", "expert": "opus", "ops": "haiku"}
@@ -38,7 +38,7 @@ def test_manifest_and_marketplace():
     assert [(p["name"], p["source"]) for p in mk["plugins"]] == [("eco-team", "./plugin")]
 
 
-def test_same_ten_agents_as_learning_is_fun():
+def test_same_team_as_learning_is_fun_main():
     assert {p.stem for p in (PLUGIN / "agents").glob("*.md")} == set(TOOLS)
 
 
@@ -103,8 +103,7 @@ def test_doctrine_names_trailers_per_backend():
 
 
 # ---- modes lifted from learning-is-fun, minus specs
-SKILLS = {"build": {"plan-writer", "easy-plan-writer", "architect", "engine-coder", "coder",
-                    "cheaper-branch-reviewer", "ops", "expert"},
+SKILLS = {"build": {"architect", "engine-coder", "coder", "test-coder", "cheaper-branch-reviewer", "ops", "expert"},
           "fix": {"coder", "engine-coder", "diff-reviewer", "ops", "researcher", "expert"},
           "quick": {"coder", "ops"},
           "try": {"coder"}}
@@ -128,9 +127,9 @@ def test_skill_is_short_and_well_formed(name):
 def test_skill_dispatches_only_known_agents_and_the_expected_ones(name):
     _, body = skill(name)
     named = {t for t in re.findall(r"`([a-z-]+)`", body) if t in TOOLS}
-    assert SKILLS[name] <= named | {"expert", "researcher", "diff-reviewer", "easy-plan-writer"}
+    assert SKILLS[name] <= named | {"expert", "researcher", "diff-reviewer"}
     assert named <= set(TOOLS)
-    assert {"coder", "engine-coder", "plan-writer"} & named or name in ("quick", "try")
+    assert {"coder", "engine-coder"} & named or name in ("quick", "try")
 
 
 @pytest.mark.parametrize("name", SKILLS)
@@ -142,7 +141,7 @@ def test_skill_uses_no_specs_and_no_superpowers(name):
 
 def test_build_has_the_review_chain_in_order():
     _, body = skill("build")
-    order = ["plan-writer", "architect", "engine-coder", "cheaper-branch-reviewer", "ops"]
+    order = ["engine-coder", "test-coder", "cheaper-branch-reviewer", "architect", "ops"]
     idx = [body.index(f"`{a}`") for a in order]
     assert idx == sorted(idx)
 
@@ -167,3 +166,28 @@ ALL_MD = sorted([*(PLUGIN / "agents").glob("*.md"), *(PLUGIN / "skills").glob("*
 def test_frontmatter_is_strictly_valid_yaml(path):
     fm = yaml.safe_load(path.read_text().split("---")[1])
     assert isinstance(fm, dict) and all(isinstance(fm[k], str) for k in ("name", "description"))
+
+
+def test_no_plan_agents_and_no_plan_documents():
+    blob = "".join(p.read_text() for p in PLUGIN.rglob("*") if p.is_file())
+    assert "plan-writer" not in blob
+    d = (PLUGIN / "ORCHESTRATOR.md").read_text().lower()
+    assert "no plan document" in d and "slice" in d
+
+
+def test_test_coder_works_from_the_checklist_and_reverts_to_prove_tests():
+    _, text = front("test-coder")
+    low = text.lower()
+    assert "acceptance checklist" in low and "revert check" in low and "never change application code" in low
+    assert "mock only at boundaries" in low or "mocks only at boundaries" in low
+
+
+@pytest.mark.parametrize("name", ["coder", "engine-coder"])
+def test_implementers_write_no_tests(name):
+    _, text = front(name)
+    assert "write no tests" in text.lower() and "test-coder" in text
+
+
+def test_build_runs_tests_after_the_code_and_fix_keeps_the_regression_test_with_the_coder():
+    assert "acceptance checklist" in skill("build")[1].lower()
+    assert "regression test" in skill("fix")[1].lower()

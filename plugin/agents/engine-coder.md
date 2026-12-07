@@ -1,6 +1,6 @@
 ---
 name: engine-coder
-description: "Eco model, medium tier. Implementation from a plan in the core logic: data model, API, sync, auth and shared libraries."
+description: "Eco model, medium tier. Implements one step in the core logic (data model, API, sync, auth, shared libraries); writes no tests."
 model: eco-medium
 effort: medium
 tools: Bash, Read, Edit, Write
@@ -20,8 +20,7 @@ Issue the reads you already know you need in one message. Do not re-read a file 
 `git diff -U0 <path>` shows what changed. Cut long output at the source: `tail`, `--stat` before a
 full diff, `grep -m`, a dot or line reporter for tests.
 
-Do the one task the brief names (a plan task, or the brief itself when there is no plan), with
-its tests in the same step, then stop. Run the commands it names. Do not change a rule the plan or brief does not
+Do the one step the brief names, then stop. Write no tests: `test-coder` writes the batch's tests after the last step (a bug fix is the exception: its brief says to add the regression test). Run the commands it names. Do not change a rule the plan or brief does not
 name; if they and the code disagree, stop and report instead of guessing. Write your report to the path the brief
 gives. Commit only if the brief says to, with explicit paths and a trailer naming your own model, exactly as the brief states it.
 

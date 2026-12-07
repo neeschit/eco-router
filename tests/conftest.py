@@ -21,6 +21,7 @@ AGENTS = {
     "coder": ("Sonnet, low effort. Implementation.", "sonnet", "low"),
     "engine-coder": ("Sonnet, medium effort. Engine code.", "sonnet", "medium"),
     "plan-writer": ("Sonnet, xhigh effort. Plans.", "sonnet", "xhigh"),
+    "test-coder": ("Sonnet, high effort. Writes tests.", "sonnet", "high"),
     "diff-reviewer": ("Sonnet. Small diff review.", "sonnet", None),
     "architect": ("Opus, xhigh effort. Design.", "opus", "xhigh"),
 }

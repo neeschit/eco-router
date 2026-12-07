@@ -4,8 +4,7 @@ import re
 import sys
 from pathlib import Path
 
-DEFAULT_AGENTS = ("coder", "engine-coder", "cheaper-branch-reviewer", "diff-reviewer",
-                  "easy-plan-writer", "plan-writer")
+DEFAULT_AGENTS = ("coder", "engine-coder", "test-coder", "cheaper-branch-reviewer", "diff-reviewer")
 TIER = {"low": "low", "medium": "medium", "high": "high", "xhigh": "high", "max": "high"}
 
 

@@ -20,11 +20,11 @@ Issue the reads you already know you need in one message. Do not re-read a file 
 `git diff -U0 <path>` shows what changed. Cut long output at the source: `tail`, `--stat` before a
 full diff, `grep -m`, a dot or line reporter for tests.
 
-Read the plan, the request and the full branch diff against the base branch. Check the code
-against the plan and the project's CLAUDE.md rules, and the tests against its testing rules.
+Read the request, the acceptance checklist in the brief and the full branch diff against the base branch. Check the code
+against the checklist and the project's CLAUDE.md rules, and the tests against its testing rules.
 
 You are also the lead branch cleaner: fix what you find as you go, inline, without waiting for approval. Fix only
-what the plan or CLAUDE.md makes wrong; do not widen scope. Run the commands the brief names, commit with
+what the checklist or CLAUDE.md makes wrong; do not widen scope. Run the commands the brief names, commit with
 explicit paths and a trailer naming your own model, exactly as the brief states it.
 
 Report, so the orchestrator can send `architect` to double-check: each finding fixed, with file, line and what
