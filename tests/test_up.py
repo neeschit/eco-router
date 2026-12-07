@@ -1,10 +1,18 @@
 """`eco up` / `eco down`: one command to start the gateway and say which backends are usable."""
+import json
 import socket
 
 import pytest
 
 from eco_router import gateway
 from eco_router.cli import main
+
+
+def unverify_backend(home, backend="deepseek"):
+    p = home / "verified.json"
+    data = json.loads(p.read_text())
+    data.pop(backend, None)
+    p.write_text(json.dumps(data))
 
 
 def test_key_report_reads_env_file_and_environment(tmp_path, monkeypatch):
@@ -25,21 +33,29 @@ def test_key_report_never_contains_secret_values(tmp_path, monkeypatch):
     assert "supersecret" not in repr(gateway.key_report())
 
 
-def test_up_with_no_coder_points_at_deepseek_verification_first(tmp_path, monkeypatch, capsys):
+def test_up_with_unverified_deepseek_says_verify_first(project, eco, eco_home, monkeypatch, capsys):
     monkeypatch.setattr(gateway, "start", lambda *a, **k: 0)
-    monkeypatch.chdir(tmp_path)
-    assert main(["up"]) == 0
-    out = capsys.readouterr().out
-    assert "eco verify deepseek" in out and "eco coder -p <project>" in out
+    assert eco("coder", "-p", project)[0] == 0      # a configured project must not hide the hint
+    unverify_backend(eco_home)
+    bare = project / "bare"
+    bare.mkdir()
+    for cwd in (bare, project):
+        monkeypatch.chdir(cwd)
+        assert main(["up"]) == 0
+        out = capsys.readouterr().out
+        assert "eco verify deepseek" in out and "eco coder -p <project>" in out
 
 
-def test_up_with_a_coder_set_prints_no_next_step(project, eco, monkeypatch, capsys):
-    assert eco("coder", "-p", project)[0] == 0
+def test_up_with_verified_deepseek_says_start_coding(project, eco, monkeypatch, capsys):
     monkeypatch.setattr(gateway, "start", lambda *a, **k: 0)
-    monkeypatch.chdir(project)
-    assert main(["up"]) == 0
-    out = capsys.readouterr().out
-    assert "eco verify deepseek" not in out and "eco coder -p <project>" not in out
+    assert eco("coder", "-p", project)[0] == 0      # a configured project adds no second hint
+    bare = project / "bare"
+    bare.mkdir()
+    for cwd in (bare, project):
+        monkeypatch.chdir(cwd)
+        assert main(["up"]) == 0
+        out = capsys.readouterr().out
+        assert "eco coder -p <project>" in out and "eco verify" not in out
 
 
 @pytest.mark.integration
