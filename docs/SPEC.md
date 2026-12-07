@@ -22,6 +22,7 @@ the **orchestrator**. Haiku is a third coder option, so all three can be compare
 `eco config [--out F] [--upstream backend=URL ...]` · `eco coder [haiku|ergo|deepseek|off] -p P` (no value → `deepseek`) ·
 `eco orch <haiku|ergo|deepseek-flash|deepseek-pro|off> -p P` · `eco off -p P` · `eco status -p P` ·
 `eco agents sync [--check] [--agents a,b] -p P` · `eco hook session-start -p P` ·
+`eco install [--shared] -p P` ·
 `eco cache-test --base-url U --model M ... [--api anthropic|openai]` · `eco gateway start|stop|status`
 
 ## Acceptance criteria
@@ -46,6 +47,12 @@ the **orchestrator**. Haiku is a third coder option, so all three can be compare
   switch back, and exits 0. An explicit `eco coder deepseek` still refuses with exit 2 (unverified → hinting
   `eco verify deepseek`); `--force` skips the gate.
 - **AC9 live (skipped without keys)**: each backend, through the gateway, passes `cache-test` at ≥ 0.8.
+- **AC10 install**: `eco install` adds the `eco-router` marketplace only when `claude plugin marketplace list`
+  does not show it, then installs `eco-team@eco-router`, prints each action, is idempotent, and exits non-zero
+  with a clear message when the `claude` CLI is not on PATH. `eco install --project P --shared` makes no CLI
+  calls and merges `extraKnownMarketplaces["eco-router"]` and `enabledPlugins["eco-team@eco-router"]` into
+  `P/.claude/settings.json` without overwriting other keys, idempotently; it refuses (exit 2) when the file is
+  not valid JSON.
 
 ## Out of scope for this climb
 `eco bakeoff`, the `/eco` slash command, applying anything to learning-is-fun, installing a launchd service.

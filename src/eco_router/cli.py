@@ -2,7 +2,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import agents, cachetest, config, gateway, hook, keys, project as proj, run as runner, verify
+from . import agents, cachetest, config, gateway, hook, install, keys, project as proj, run as runner, verify
 
 
 def _proj(a) -> Path:
@@ -147,6 +147,10 @@ def cmd_keys(a) -> int:
     return keys.revoke(a.yes, a.id, a.user)
 
 
+def cmd_install(a) -> int:
+    return install.shared(_proj(a)) if a.shared else install.user()
+
+
 def cmd_run(a) -> int:
     brief = Path(a.brief_file).read_text() if a.brief_file else a.brief
     if not brief:
@@ -218,6 +222,9 @@ def build_parser():
     s.add_argument("--managed-policy", action="store_true", help="attach AmazonBedrockLimitedAccess instead of the ergo-scoped inline policy")
     s.add_argument("--yes", action="store_true")
     s.add_argument("--dry-run", action="store_true")
+    s = add("install", cmd_install)
+    s.add_argument("--shared", action="store_true",
+                   help="write .claude/settings.json so opening the project prompts users to install")
     s = add("run", cmd_run)
     s.add_argument("agent", help="eco-team agent, e.g. coder, engine-coder, test-coder")
     s.add_argument("--brief")

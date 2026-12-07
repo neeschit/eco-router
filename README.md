@@ -8,8 +8,34 @@ See [docs/SPEC.md](docs/SPEC.md).
 
 ## Quickstart
 
+### Install
+
+Install the CLI once:
+
 ```bash
 uv tool install git+https://github.com/neeschit/eco-router   # or: uv tool install <path to this folder>
+```
+
+Make the eco-team plugin available to your Claude Code:
+
+```bash
+eco install                 # adds the eco-router marketplace, then installs eco-team
+```
+
+Or by hand: `claude plugin marketplace add neeschit/eco-router`, then
+`claude plugin install eco-team@eco-router`.
+
+For a team project, commit a shared settings file so Claude Code prompts everyone who opens
+(and trusts) it to install the marketplace and plugin:
+
+```bash
+eco install --project <dir> --shared   # writes <dir>/.claude/settings.json
+git -C <dir> add .claude/settings.json && git -C <dir> commit
+```
+
+Then start the gateway:
+
+```bash
 eco up                      # starts the gateway on :4000 and names the env file for missing keys
 ```
 

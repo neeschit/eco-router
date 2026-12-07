@@ -7,5 +7,12 @@ eco-router gateway, chosen per project with `eco coder` (DeepSeek is the default
 alternatives). Architect and expert stay on Opus and ops on
 Haiku. A SessionStart hook injects the orchestrator rules; there are no plan or spec documents.
 
-Setup: install eco-router, run `eco up`, then `eco verify deepseek`, then `eco coder -p <project>`.
+Install: `uv tool install git+https://github.com/neeschit/eco-router`, then `eco install`, or:
+
+```bash
+claude plugin marketplace add neeschit/eco-router
+claude plugin install eco-team@eco-router
+```
+
+Setup: run `eco up`, then `eco verify deepseek`, then `eco coder -p <project>`.
 Other backends: `eco verify <backend>`, then `eco coder <backend> -p <project>`.
