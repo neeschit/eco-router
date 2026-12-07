@@ -224,3 +224,6 @@ __marimo__/
 
 # eco-router runtime state
 .run/
+
+# Claude Code worktrees
+.claude/worktrees/

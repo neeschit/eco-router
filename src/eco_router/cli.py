@@ -116,6 +116,8 @@ def cmd_up(a) -> int:
              "deepseek": f"no key; add DEEPSEEK_API_KEY to {gateway.env_file()}"}
     for backend, ok in gateway.key_report().items():
         print(f"  {backend}: " + ("ready" if ok else hints[backend]))
+    if not proj.state(Path(".").resolve()).get("coder"):
+        print(f"  next: `eco verify {config.DEFAULT_CODER}`, then `eco coder -p <project>`")
     return 0
 
 
@@ -156,7 +158,10 @@ def build_parser():
     s.add_argument("--region", help="Bedrock region for Ergo (default us-east-1, or $ECO_BEDROCK_REGION)")
     for name in ("coder", "orch"):
         s = add(name, cmd_switch)
-        s.add_argument("value")
+        if name == "coder":
+            s.add_argument("value", nargs="?", default=config.DEFAULT_CODER)
+        else:
+            s.add_argument("value")
         s.add_argument("--force", action="store_true", help="skip the cache-verification gate")
     s = add("agents", cmd_agents)
     s.add_argument("action", choices=["sync"])
