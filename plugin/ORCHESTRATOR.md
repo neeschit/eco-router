@@ -11,12 +11,16 @@ main with something to design), `eco-team:fix` (broken or worse), `eco-team:quic
 `eco-team:try` (only when the operator says try, spike or mock up; never for main). A request spanning two modes loads both.
 
 **Start of session.** Run `eco status -p <project dir>` inline. It names the coder backend (`haiku`, `ergo` or
-`deepseek`; `deepseek` is the default), the orchestrator model and which backends passed their cache test. No coder
-backend, or an unverified one: tell the operator to run `eco verify deepseek` then `eco coder -p <project>`
-(deepseek unless the operator prefers another), and do not dispatch eco agents until then. A `warning` in the status means this session is not routed through the gateway (the desktop app pins the
-base URL), so the Agent tool cannot reach eco models. Dispatch through `eco run <agent> -p <worktree> --brief-file <file>`
-instead (Bash, one task per call, the report comes back on stdout); the agent names, briefs and rules are the same. The backend decides the commit trailer you put in briefs: `Co-Authored-By: Amazon Ergo 1.0`,
-`Co-Authored-By: DeepSeek V4`, or `Co-Authored-By: Claude Haiku`.
+`deepseek`; `deepseek` is the default), `effective` (the backend that will actually run: the coder, or `haiku` when
+the coder has a problem) and `fallback` (why it fell back, or null), the orchestrator model and which backends passed
+their cache test. Pick the commit trailer from the effective backend: `Co-Authored-By: Amazon Ergo 1.0`,
+`Co-Authored-By: DeepSeek V4`, or `Co-Authored-By: Claude Haiku`. When `fallback` is set, tell the operator once that
+the coder fell back, and how to restore it: run `eco verify deepseek` (or the coder's backend), then
+`eco coder -p <project>`. No coder backend: tell the operator to run `eco coder -p <project>` and do not dispatch
+eco agents until then. A `warning` in the status means this session is not routed through the gateway (the desktop
+app pins the base URL), so the Agent tool cannot reach eco models. Dispatch through `eco run <agent> -p <worktree>
+--brief-file <file>` instead (Bash, one task per call, the report comes back on stdout); the agent names, briefs and
+rules are the same.
 
 **Agents.** Dispatch with `subagent_type` set to the scoped name and never pass `model` (never pass `model`: the name
 sets both model and effort):

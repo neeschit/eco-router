@@ -10,6 +10,9 @@ the **orchestrator**. Haiku is a third coder option, so all three can be compare
   `haiku`, `ergo`, `deepseek-flash`, `deepseek-pro`, exposed in `/model` as `claude-eco-<name>`.
 - **Tiers**: agents point at `eco-low|eco-medium|eco-high`. The request header `x-litellm-tags: <backend>`
   picks the backend. Ergo tiers set reasoning effort; DeepSeek all tiers = flash; Haiku = all tiers.
+- **Fallback**: when the project's coder backend is not usable (never verified, verification expired),
+  `eco coder` with no value, `eco run` and the SessionStart hook use `haiku` instead; `eco status` reports
+  `effective` and `fallback`. An explicit `eco coder <backend>` is never overridden.
 - **eco agents**: `eco-<name>.md`, generated from the originals (only `name`, `description`, `model` differ).
   Originals are never modified. Tier comes from `effort:` (low→low, medium→medium, high/xhigh/max→high, none→medium).
 - **State** lives in `<project>/.claude/settings.local.json` (env + SessionStart hook) and `<project>/.claude/eco.json`.
@@ -38,8 +41,10 @@ the **orchestrator**. Haiku is a third coder option, so all three can be compare
 - **AC6 routing (integration)**: with stub upstreams, `eco-low` + tag `ergo`/`deepseek`/`haiku` reaches the matching
   stub; `/v1/models` lists the `claude-eco-*` models; requests without the gateway key are rejected.
 - **AC7 gateway lifecycle (integration)**: `start` is idempotent and `status`/`stop` reflect reality, on a chosen port.
-- **AC8 default coder**: `eco coder -p P` with no value sets `deepseek`; it passes the same cache-verification
-  gate as a named backend (unverified → exit 2, hinting `eco verify deepseek`; `--force` skips the gate).
+- **AC8 default coder**: `eco coder -p P` with no value sets `deepseek` when it is usable; when deepseek has a
+  verification problem (never verified, verification expired) it sets `haiku` instead, prints why and how to
+  switch back, and exits 0. An explicit `eco coder deepseek` still refuses with exit 2 (unverified → hinting
+  `eco verify deepseek`); `--force` skips the gate.
 - **AC9 live (skipped without keys)**: each backend, through the gateway, passes `cache-test` at ≥ 0.8.
 
 ## Out of scope for this climb

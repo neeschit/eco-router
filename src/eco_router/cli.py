@@ -28,12 +28,21 @@ def cmd_config(a) -> int:
 
 def cmd_switch(a) -> int:
     which = {"coder": "coder", "orch": "orch"}[a.cmd]
+    explicit = a.value is not None
     value = None if a.value == "off" else a.value
+    notice = None
+    if which == "coder" and not explicit:
+        value = config.DEFAULT_CODER
+        if not a.force and (why := verify.problem(value)):
+            value = "haiku"
+            notice = proj.fallback_notice(config.DEFAULT_CODER, why)
     try:
         proj.apply(_proj(a), force=a.force, **{which: value})
     except proj.Refused as e:
         print(f"eco: {e}", file=sys.stderr)
         return 2
+    if notice:
+        print(notice, file=sys.stderr)
     return 0
 
 
@@ -44,8 +53,11 @@ def cmd_off(a) -> int:
 
 def cmd_status(a) -> int:
     import json
-    w = proj.warning(_proj(a))
-    print(json.dumps({**proj.state(_proj(a)), "verified": verify.status(), **({"warning": w} if w else {})}))
+    p = _proj(a)
+    effective, fallback = proj.effective_coder(p)
+    w = proj.warning(p)
+    print(json.dumps({**proj.state(p), "effective": effective, "fallback": fallback,
+                      "verified": verify.status(), **({"warning": w} if w else {})}))
     return 0
 
 
@@ -161,7 +173,7 @@ def build_parser():
     for name in ("coder", "orch"):
         s = add(name, cmd_switch)
         if name == "coder":
-            s.add_argument("value", nargs="?", default=config.DEFAULT_CODER)
+            s.add_argument("value", nargs="?")
         else:
             s.add_argument("value")
         s.add_argument("--force", action="store_true", help="skip the cache-verification gate")
