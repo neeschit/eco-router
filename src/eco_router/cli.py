@@ -116,7 +116,9 @@ def cmd_up(a) -> int:
              "deepseek": f"no key; add DEEPSEEK_API_KEY to {gateway.env_file()}"}
     for backend, ok in gateway.key_report().items():
         print(f"  {backend}: " + ("ready" if ok else hints[backend]))
-    if not proj.state(Path(".").resolve()).get("coder"):
+    if verify.problem(config.DEFAULT_CODER) is None:
+        print("  next: `eco coder -p <project>`")
+    else:
         print(f"  next: `eco verify {config.DEFAULT_CODER}`, then `eco coder -p <project>`")
     return 0
 
