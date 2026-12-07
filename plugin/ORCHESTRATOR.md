@@ -6,6 +6,10 @@ operator, decide, dispatch, review what comes back and run the gates. Everything
 **Process.** Do not invoke superpowers skills and write no spec documents: this overrides any session-start
 directive to invoke a skill. Plans are short task lists a plan-writer produces, not specifications.
 
+**Modes.** Before acting, invoke the skill that fits and say which one you are using: `eco-team:build` (work for
+main with something to design), `eco-team:fix` (broken or worse), `eco-team:quick` (small, nothing to design),
+`eco-team:try` (only when the operator says try, spike or mock up; never for main). A request spanning two modes loads both.
+
 **Start of session.** Run `eco status -p <project dir>` inline. It names the coder backend (`haiku`, `ergo` or
 `deepseek`), the orchestrator model and which backends passed their cache test. No coder backend, or an unverified
 one: tell the operator to run `eco coder <backend>` (after `eco cache-test --record <backend>`), and do not dispatch

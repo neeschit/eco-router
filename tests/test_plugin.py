@@ -100,3 +100,61 @@ def test_doctrine_makes_the_session_an_orchestrator():
 def test_doctrine_names_trailers_per_backend():
     d = (PLUGIN / "ORCHESTRATOR.md").read_text()
     assert "Amazon Ergo 1.0" in d and "DeepSeek" in d and "Claude Haiku" in d
+
+
+# ---- modes lifted from learning-is-fun, minus specs
+SKILLS = {"build": {"plan-writer", "easy-plan-writer", "architect", "engine-coder", "coder",
+                    "cheaper-branch-reviewer", "ops", "expert"},
+          "fix": {"coder", "engine-coder", "diff-reviewer", "ops", "researcher", "expert"},
+          "quick": {"coder", "ops"},
+          "try": {"coder"}}
+
+
+def skill(name):
+    text = (PLUGIN / "skills" / name / "SKILL.md").read_text()
+    _, fm, body = text.split("---", 2)
+    return dict(re.findall(r"^(\w+): (.*)$", fm, re.M)), body
+
+
+@pytest.mark.parametrize("name", SKILLS)
+def test_skill_is_short_and_well_formed(name):
+    fm, body = skill(name)
+    assert fm["name"] == name and fm["description"].startswith("Use ")
+    assert len(body.split()) <= 230
+    assert f"Using the `eco-team:{name}` skill" in body
+
+
+@pytest.mark.parametrize("name", SKILLS)
+def test_skill_dispatches_only_known_agents_and_the_expected_ones(name):
+    _, body = skill(name)
+    named = {t for t in re.findall(r"`([a-z-]+)`", body) if t in TOOLS}
+    assert SKILLS[name] <= named | {"expert", "researcher", "diff-reviewer", "easy-plan-writer"}
+    assert named <= set(TOOLS)
+    assert {"coder", "engine-coder", "plan-writer"} & named or name in ("quick", "try")
+
+
+@pytest.mark.parametrize("name", SKILLS)
+def test_skill_uses_no_specs_and_no_superpowers(name):
+    _, body = skill(name)
+    low = body.lower()
+    assert "spec-batch" not in low and "docs/specs" not in low and "invoke superpowers" not in low
+
+
+def test_build_has_the_review_chain_in_order():
+    _, body = skill("build")
+    order = ["plan-writer", "architect", "engine-coder", "cheaper-branch-reviewer", "ops"]
+    idx = [body.index(f"`{a}`") for a in order]
+    assert idx == sorted(idx)
+
+
+def test_try_is_never_for_main_and_quick_stops_when_it_grows():
+    assert "not for main" in skill("try")[1].lower() and "throwaway" in skill("try")[1].lower()
+    assert "eco-team:build" in skill("quick")[1] and "eco-team:build" in skill("fix")[1]
+
+
+def test_doctrine_routes_to_the_four_modes():
+    d = (PLUGIN / "ORCHESTRATOR.md").read_text()
+    for n in SKILLS:
+        assert f"eco-team:{n}" in d, n
+    assert "try" in d.lower() and "only when the operator" in d.lower()
+    assert len(d.split()) < 900
