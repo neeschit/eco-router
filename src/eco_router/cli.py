@@ -2,7 +2,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import agents, cachetest, config, gateway, hook, keys, project as proj, run as runner, verify
+from . import agents, cachetest, config, gateway, hook, install, keys, project as proj, run as runner, verify
 
 
 def _proj(a) -> Path:
@@ -28,12 +28,22 @@ def cmd_config(a) -> int:
 
 def cmd_switch(a) -> int:
     which = {"coder": "coder", "orch": "orch"}[a.cmd]
+    explicit = a.value is not None
     value = None if a.value == "off" else a.value
+    notice = None
+    if which == "coder" and not explicit:
+        value, why = proj.with_fallback(config.DEFAULT_CODER)
+        if a.force:
+            value = config.DEFAULT_CODER
+        elif why:
+            notice = proj.fallback_notice(config.DEFAULT_CODER, why)
     try:
         proj.apply(_proj(a), force=a.force, **{which: value})
     except proj.Refused as e:
         print(f"eco: {e}", file=sys.stderr)
         return 2
+    if notice:
+        print(notice, file=sys.stderr)
     return 0
 
 
@@ -44,8 +54,11 @@ def cmd_off(a) -> int:
 
 def cmd_status(a) -> int:
     import json
-    w = proj.warning(_proj(a))
-    print(json.dumps({**proj.state(_proj(a)), "verified": verify.status(), **({"warning": w} if w else {})}))
+    p = _proj(a)
+    effective, fallback = proj.effective_coder(p)
+    w = proj.warning(p)
+    print(json.dumps({**proj.state(p), "effective": effective, "fallback": fallback,
+                      "verified": verify.status(), **({"warning": w} if w else {})}))
     return 0
 
 
@@ -116,6 +129,10 @@ def cmd_up(a) -> int:
              "deepseek": f"no key; add DEEPSEEK_API_KEY to {gateway.env_file()}"}
     for backend, ok in gateway.key_report().items():
         print(f"  {backend}: " + ("ready" if ok else hints[backend]))
+    if verify.problem(config.DEFAULT_CODER) is None:
+        print("  next: `eco coder -p <project>`")
+    else:
+        print(f"  next: `eco verify {config.DEFAULT_CODER}`, then `eco coder -p <project>`")
     return 0
 
 
@@ -129,6 +146,10 @@ def cmd_keys(a) -> int:
     if a.action == "list":
         return keys.listing(a.user)
     return keys.revoke(a.yes, a.id, a.user)
+
+
+def cmd_install(a) -> int:
+    return install.shared(_proj(a)) if a.shared else install.user()
 
 
 def cmd_run(a) -> int:
@@ -156,7 +177,10 @@ def build_parser():
     s.add_argument("--region", help="Bedrock region for Ergo (default us-east-1, or $ECO_BEDROCK_REGION)")
     for name in ("coder", "orch"):
         s = add(name, cmd_switch)
-        s.add_argument("value")
+        if name == "coder":
+            s.add_argument("value", nargs="?")
+        else:
+            s.add_argument("value")
         s.add_argument("--force", action="store_true", help="skip the cache-verification gate")
     s = add("agents", cmd_agents)
     s.add_argument("action", choices=["sync"])
@@ -199,6 +223,9 @@ def build_parser():
     s.add_argument("--managed-policy", action="store_true", help="attach AmazonBedrockLimitedAccess instead of the ergo-scoped inline policy")
     s.add_argument("--yes", action="store_true")
     s.add_argument("--dry-run", action="store_true")
+    s = add("install", cmd_install)
+    s.add_argument("--shared", action="store_true",
+                   help="write .claude/settings.json so opening the project prompts users to install")
     s = add("run", cmd_run)
     s.add_argument("agent", help="eco-team agent, e.g. coder, engine-coder, test-coder")
     s.add_argument("--brief")

@@ -7,22 +7,19 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import verify
 from .config import GATEWAY_URL, MASTER_KEY
-from .project import state
+from .project import effective_coder, fallback_notice, state
 
 PLUGIN_AGENT_PREFIX = "eco-team:"
 
 
 def run(project: Path, agent: str, brief: str, permission_mode: str, allowed_tools: str) -> int:
-    coder = state(project)["coder"]
+    coder, reason = effective_coder(project)
     if not coder:
         print("eco: no coder backend; run `eco coder <backend>` first", file=sys.stderr)
         return 2
-    why = verify.problem(coder)
-    if why:
-        print(f"eco: {why}", file=sys.stderr)
-        return 2
+    if reason:
+        print(fallback_notice(state(project)["coder"], reason), file=sys.stderr)
     env = dict(os.environ)
     env["ANTHROPIC_BASE_URL"] = GATEWAY_URL
     env["ANTHROPIC_CUSTOM_HEADERS"] = f"x-litellm-api-key: Bearer {MASTER_KEY}\nx-litellm-tags: {coder}"

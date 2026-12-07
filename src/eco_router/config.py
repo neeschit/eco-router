@@ -6,6 +6,7 @@ import yaml
 MASTER_KEY = "sk-eco-local"
 GATEWAY_URL = "http://127.0.0.1:4000"
 BACKENDS = ("haiku", "ergo", "deepseek")
+DEFAULT_CODER = "deepseek"
 ORCH_MODELS = ("haiku", "ergo", "deepseek-flash", "deepseek-pro")
 TIERS = ("low", "medium", "high")
 DEFAULT_REGION = "us-east-1"

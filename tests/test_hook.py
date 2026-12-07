@@ -23,6 +23,20 @@ def test_context_names_backend_and_dispatch_map(project, eco):
     assert "architect -> " not in c
 
 
+def test_context_names_haiku_and_the_fallback_when_the_coder_is_unusable(project, eco, eco_home):
+    eco("agents", "sync", "-p", project); eco("coder", "ergo", "-p", project)
+    (eco_home / "verified.json").write_text("{}")
+    c = ctx(eco, project)
+    assert "Coder backend: haiku" in c and "coder -> eco-coder" in c
+    assert "Fallback: ergo is not usable" in c and "`Co-Authored-By: Claude Haiku`" in c
+
+
+def test_context_has_no_fallback_line_when_the_coder_is_usable(project, eco):
+    eco("agents", "sync", "-p", project); eco("coder", "ergo", "-p", project)
+    c = ctx(eco, project)
+    assert "Coder backend: ergo" in c and "Fallback:" not in c
+
+
 def test_orchestrator_noted(project, eco):
     eco("orch", "deepseek-pro", "-p", project)
     assert "deepseek-pro" in ctx(eco, project)

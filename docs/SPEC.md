@@ -6,19 +6,23 @@ Per project and per session you choose which backend runs the **coder** agents a
 the **orchestrator**. Haiku is a third coder option, so all three can be compared.
 
 ## Concepts
-- **Backends** (coder): `haiku`, `ergo`, `deepseek`. **Orchestrator models**: `haiku`, `ergo`,
-  `deepseek-flash`, `deepseek-pro`, exposed in `/model` as `claude-eco-<name>`.
+- **Backends** (coder): `haiku`, `ergo`, `deepseek`; **DeepSeek is the default coder**. **Orchestrator models**:
+  `haiku`, `ergo`, `deepseek-flash`, `deepseek-pro`, exposed in `/model` as `claude-eco-<name>`.
 - **Tiers**: agents point at `eco-low|eco-medium|eco-high`. The request header `x-litellm-tags: <backend>`
   picks the backend. Ergo tiers set reasoning effort; DeepSeek all tiers = flash; Haiku = all tiers.
+- **Fallback**: when the project's coder backend is not usable (never verified, verification expired),
+  `eco coder` with no value, `eco run` and the SessionStart hook use `haiku` instead; `eco status` reports
+  `effective` and `fallback`. An explicit `eco coder <backend>` is never overridden.
 - **eco agents**: `eco-<name>.md`, generated from the originals (only `name`, `description`, `model` differ).
   Originals are never modified. Tier comes from `effort:` (low→low, medium→medium, high/xhigh/max→high, none→medium).
 - **State** lives in `<project>/.claude/settings.local.json` (env + SessionStart hook) and `<project>/.claude/eco.json`.
   Nothing outside `<project>/.claude/` is written. No secrets are written anywhere.
 
 ## Commands
-`eco config [--out F] [--upstream backend=URL ...]` · `eco coder <haiku|ergo|deepseek|off> -p P` ·
+`eco config [--out F] [--upstream backend=URL ...]` · `eco coder [haiku|ergo|deepseek|off] -p P` (no value → `deepseek` when usable, else `haiku`) ·
 `eco orch <haiku|ergo|deepseek-flash|deepseek-pro|off> -p P` · `eco off -p P` · `eco status -p P` ·
 `eco agents sync [--check] [--agents a,b] -p P` · `eco hook session-start -p P` ·
+`eco install [--shared] -p P` ·
 `eco cache-test --base-url U --model M ... [--api anthropic|openai]` · `eco gateway start|stop|status`
 
 ## Acceptance criteria
@@ -38,7 +42,17 @@ the **orchestrator**. Haiku is a third coder option, so all three can be compare
 - **AC6 routing (integration)**: with stub upstreams, `eco-low` + tag `ergo`/`deepseek`/`haiku` reaches the matching
   stub; `/v1/models` lists the `claude-eco-*` models; requests without the gateway key are rejected.
 - **AC7 gateway lifecycle (integration)**: `start` is idempotent and `status`/`stop` reflect reality, on a chosen port.
-- **AC8 live (skipped without keys)**: each backend, through the gateway, passes `cache-test` at ≥ 0.8.
+- **AC8 default coder**: `eco coder -p P` with no value sets `deepseek` when it is usable; when deepseek has a
+  verification problem (never verified, verification expired) it sets `haiku` instead, prints why and how to
+  switch back, and exits 0. An explicit `eco coder deepseek` still refuses with exit 2 (unverified → hinting
+  `eco verify deepseek`); `--force` skips the gate.
+- **AC9 live (skipped without keys)**: each backend, through the gateway, passes `cache-test` at ≥ 0.8.
+- **AC10 install**: `eco install` adds the `eco-router` marketplace only when `claude plugin marketplace list`
+  does not show it, then installs `eco-team@eco-router`, prints each action, is idempotent, and exits non-zero
+  with a clear message when the `claude` CLI is not on PATH. `eco install --project P --shared` makes no CLI
+  calls and merges `extraKnownMarketplaces["eco-router"]` and `enabledPlugins["eco-team@eco-router"]` into
+  `P/.claude/settings.json` without overwriting other keys, idempotently; it refuses (exit 2) when the file is
+  not valid JSON.
 
 ## Out of scope for this climb
 `eco bakeoff`, the `/eco` slash command, applying anything to learning-is-fun, installing a launchd service.

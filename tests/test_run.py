@@ -45,8 +45,10 @@ def test_run_refuses_when_no_coder_backend(project, eco, fake_claude):
     assert rc == 2 and "eco coder" in err
 
 
-def test_run_refuses_an_unverified_backend(project, eco, fake_claude, eco_home):
+def test_run_falls_back_to_haiku_for_an_unverified_backend(project, eco, fake_claude, eco_home):
     eco("coder", "ergo", "-p", project)
     (eco_home / "verified.json").write_text("{}")
     rc, _, err = eco("run", "coder", "-p", project, "--brief", "x")
-    assert rc == 2 and "verify" in err
+    assert rc == 0, err
+    assert "x-litellm-tags: haiku" in fake_claude()["headers"]
+    assert "ergo not usable" in err and "using haiku" in err and "eco verify ergo" in err
