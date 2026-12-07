@@ -83,6 +83,30 @@ def cmd_gateway(a) -> int:
     return gateway.stop(a.port) if a.action == "stop" else gateway.status(a.port)
 
 
+def cmd_verify(a) -> int:
+    base = a.base_url or f"http://127.0.0.1:{a.port}"
+    if not a.no_start and not a.base_url:
+        rc = gateway.start(a.port, None)
+        if rc:
+            return rc
+    headers = {"x-litellm-tags": a.backend, "x-litellm-api-key": "Bearer sk-eco-local"}
+    try:
+        rep = cachetest.run(base, "eco-medium", "anthropic", 5, 4000, 0.8, "sk-eco-local", headers,
+                            list(verify.PRICES[a.backend]), "growing")
+    except RuntimeError as e:
+        print(f"eco: {e}\n  is the gateway running? start it with `eco up`", file=sys.stderr)
+        return 2
+    verify.record(a.backend, rep)
+    for i, c in enumerate(rep["calls"], 1):
+        print(f"  call {i}: new {c['input_tokens']:>6}  cached {c['cache_read']:>6}  written {c['cache_write']:>6}")
+    verdict = "PASS" if rep["passed"] else "FAIL"
+    print(f"{a.backend} via eco-medium (growing conversation): hit rate {rep['hit_rate']:.0%} "
+          f"(need {rep['min_hit_rate']:.0%}) {verdict}  cost ${rep['cost_usd']:.4f}")
+    if rep["passed"]:
+        print(f"{a.backend} is verified for {verify.MAX_AGE_DAYS} days: `eco coder {a.backend} -p <project>`")
+    return 0 if rep["passed"] else 1
+
+
 def cmd_up(a) -> int:
     rc = gateway.start(a.port, Path(a.config) if a.config else None)
     if rc:
@@ -153,6 +177,11 @@ def build_parser():
         s.add_argument("--port", type=int, default=4000)
         if name == "up":
             s.add_argument("--config")
+    s = add("verify", cmd_verify, project=False)
+    s.add_argument("backend", choices=["ergo", "deepseek"])
+    s.add_argument("--port", type=int, default=4000)
+    s.add_argument("--base-url", help="test a gateway at this URL instead of the local one")
+    s.add_argument("--no-start", action="store_true", help="do not start the gateway if it is down")
     s = add("keys", cmd_keys, project=False)
     s.add_argument("action", choices=["create", "revoke", "list"])
     s.add_argument("--id", help="revoke this credential id (see `eco keys list`)")

@@ -33,7 +33,7 @@ def problem(backend: str) -> str | None:
     if backend in EXEMPT:
         return None
     entry = _load().get(backend)
-    hint = f"run `eco cache-test --record {backend} ...` (or pass --force)"
+    hint = f"run `eco verify {backend}` (or pass --force)"
     if not entry:
         return f"{backend} has not passed a cache test; {hint}"
     if time.time() - entry["at"] > MAX_AGE_DAYS * 86400:
@@ -43,3 +43,6 @@ def problem(backend: str) -> str | None:
 
 def status() -> dict:
     return {b: problem(b) is None for b in BACKENDS}
+
+
+PRICES = {"ergo": (1.00, 3.00, 0.03, 1.25), "deepseek": (0.30, 1.20, 0.006, 0.30)}    # USD per 1M: in, out, hit, write

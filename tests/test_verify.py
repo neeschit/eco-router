@@ -19,7 +19,7 @@ def record(eco, up, backend, **kw):
 def test_unverified_backend_is_refused(project, eco, eco_home):
     unverify(eco_home)
     rc, _, err = eco("coder", "ergo", "-p", project)
-    assert rc == 2 and "cache-test" in err and "ergo" in err
+    assert rc == 2 and "eco verify ergo" in err and "..." not in err
     assert settings(project) == {}
 
 
@@ -73,3 +73,42 @@ def test_status_shows_verification(project, eco, eco_home):
     assert v["ergo"] is True and v["deepseek"] is True and v["haiku"] is True
     unverify(eco_home)
     assert json.loads(eco("status", "-p", project)[1])["verified"]["ergo"] is False
+
+
+def verify(eco, up, backend="ergo", *extra):
+    return eco("verify", backend, "--base-url", up.url, "--no-start", *extra)
+
+
+def test_verify_runs_the_cache_test_through_the_gateway_with_the_right_headers(eco, eco_home, upstream):
+    unverify(eco_home)
+    up = upstream("anthropic")
+    rc, out, err = verify(eco, up, "deepseek")
+    assert rc == 0, err
+    h = {k.lower(): v for k, v in up.requests[0]["headers"].items()}
+    assert h["x-litellm-tags"] == "deepseek" and h["x-litellm-api-key"] == "Bearer sk-eco-local"
+    assert up.requests[0]["body"]["model"] == "eco-medium" and len(up.requests) == 5
+
+
+def test_verify_prints_a_readable_summary_with_cost(eco, eco_home, upstream):
+    rc, out, _ = verify(eco, upstream("anthropic"))
+    assert rc == 0 and "PASS" in out and "hit rate" in out and "$" in out
+
+
+def test_verify_unlocks_the_gate_and_a_failure_revokes_it(project, eco, eco_home, upstream):
+    unverify(eco_home)
+    assert eco("coder", "ergo", "-p", project)[0] == 2
+    assert verify(eco, upstream("anthropic"))[0] == 0
+    assert eco("coder", "ergo", "-p", project)[0] == 0
+    rc, out, _ = verify(eco, upstream("nocache"))
+    assert rc == 1 and "FAIL" in out
+    assert eco("coder", "ergo", "-p", project)[0] == 2
+
+
+def test_verify_unreachable_gateway_says_how_to_start_it(eco, eco_home):
+    rc, _, err = eco("verify", "ergo", "--base-url", "http://127.0.0.1:1", "--no-start")
+    assert rc == 2 and "eco up" in err
+
+
+def test_verify_only_offers_the_non_claude_backends(eco, eco_home):
+    rc, _, err = eco("verify", "haiku", "--no-start")
+    assert rc == 2 and "haiku" in err and "invalid choice" in err

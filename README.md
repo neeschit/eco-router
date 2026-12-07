@@ -16,7 +16,7 @@ eco up                      # starts the gateway on :4000 and says which backend
 
 ```bash
 eco keys create             # Bedrock key for Ergo, saved privately; never printed
-eco coder ergo -p <project> # after `eco cache-test --record ergo` passes; see docs/SPEC.md
+eco coder ergo -p <project> # after `eco verify ergo` passes; see docs/SPEC.md
 eco down                    # stop the gateway
 ```
 
