@@ -1,6 +1,7 @@
 """Per-project switch: <project>/.claude/settings.local.json + eco.json."""
 import json
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
@@ -28,8 +29,31 @@ def paths(project: Path):
     return project / ".claude" / "settings.local.json", project / ".claude" / "eco.json"
 
 
+PLUGIN_ID = "eco-team@eco-router"
+
+
+def main_root(project: Path) -> Path | None:
+    """The main checkout when `project` is a linked git worktree, else None."""
+    try:
+        r = subprocess.run(["git", "-C", str(project), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                           capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    common = Path(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else None
+    if common and common.name == ".git" and common.parent.resolve() != project.resolve():
+        return common.parent
+    return None
+
+
 def state(project: Path) -> dict:
-    return _read(paths(project)[1], {"coder": None, "orch": None})
+    """This path's own mode, else the main checkout's (desktop sessions run in worktrees)."""
+    own = paths(project)[1]
+    if own.exists():
+        return _read(own, {})
+    root = main_root(project)
+    if root and paths(root)[1].exists():
+        return _read(paths(root)[1], {})
+    return {"coder": None, "orch": None}
 
 
 def _is_eco_hook(entry: dict) -> bool:
@@ -40,6 +64,10 @@ def _strip(settings: dict) -> None:
     env = settings.get("env", {})
     for k in ("ANTHROPIC_BASE_URL", "ANTHROPIC_CUSTOM_HEADERS", "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY"):
         env.pop(k, None)
+    plugins = settings.get("enabledPlugins", {})
+    plugins.pop(PLUGIN_ID, None)
+    if not plugins:
+        settings.pop("enabledPlugins", None)
     if str(env.get("ANTHROPIC_MODEL", "")).startswith("claude-eco-"):
         del env["ANTHROPIC_MODEL"]
     if not env:
@@ -87,6 +115,7 @@ def apply(project: Path, coder=..., orch=..., force: bool = False) -> None:
             _write(sp, settings)
         ep.unlink(missing_ok=True)
         return
+    settings.setdefault("enabledPlugins", {})[PLUGIN_ID] = True     # travels with the settings file into worktrees
     env = settings.setdefault("env", {})
     env["ANTHROPIC_BASE_URL"] = GATEWAY_URL
     env["ANTHROPIC_CUSTOM_HEADERS"] = KEY_HDR + (f"\nx-litellm-tags: {st['coder']}" if st["coder"] else "")
