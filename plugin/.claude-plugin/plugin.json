@@ -1,0 +1,5 @@
+{
+  "name": "eco-team",
+  "version": "0.1.0",
+  "description": "An orchestrator-plus-agent team that runs its coding, planning and review roles on eco models (Ergo, DeepSeek or Haiku through the eco-router gateway)."
+}

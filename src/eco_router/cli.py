@@ -1,0 +1,155 @@
+import argparse
+import sys
+from pathlib import Path
+
+from . import agents, cachetest, config, gateway, hook, keys, project as proj, verify
+
+
+def _proj(a) -> Path:
+    return Path(a.project).resolve()
+
+
+def _kv(items):
+    out = {}
+    for it in items or []:
+        k, _, v = it.partition("=")
+        out[k] = v
+    return out
+
+
+def cmd_config(a) -> int:
+    text = config.render(_kv(a.upstream), a.region)
+    if a.out:
+        Path(a.out).write_text(text)
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+def cmd_switch(a) -> int:
+    which = {"coder": "coder", "orch": "orch"}[a.cmd]
+    value = None if a.value == "off" else a.value
+    try:
+        proj.apply(_proj(a), force=a.force, **{which: value})
+    except proj.Refused as e:
+        print(f"eco: {e}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def cmd_off(a) -> int:
+    proj.apply(_proj(a), coder=None, orch=None)
+    return 0
+
+
+def cmd_status(a) -> int:
+    import json
+    print(json.dumps({**proj.state(_proj(a)), "verified": verify.status()}))
+    return 0
+
+
+def cmd_agents(a) -> int:
+    names = a.agents.split(",") if a.agents else agents.DEFAULT_AGENTS
+    return agents.sync(_proj(a), names, a.check)
+
+
+def cmd_hook(a) -> int:
+    out = hook.run(_proj(a))
+    if out:
+        print(out)
+    return 0
+
+
+def cmd_cache_test(a) -> int:
+    import json
+    headers = dict(h.split(":", 1) for h in (a.header or []))
+    headers = {k.strip(): v.strip() for k, v in headers.items()}
+    price = [float(x) for x in a.price.split(",")] if a.price else None
+    try:
+        rep = cachetest.run(a.base_url, a.model, a.api, a.calls, a.prefix_tokens, a.min_hit_rate,
+                            a.api_key, headers, price, a.pattern)
+    except RuntimeError as e:
+        print(f"eco: {e}", file=sys.stderr)
+        return 2
+    if a.record:
+        verify.record(a.record, rep)
+    print(json.dumps(rep, indent=2))
+    return 0 if rep["passed"] else 1
+
+
+def cmd_gateway(a) -> int:
+    if a.action == "start":
+        return gateway.start(a.port, Path(a.config) if a.config else None)
+    return gateway.stop(a.port) if a.action == "stop" else gateway.status(a.port)
+
+
+def cmd_keys(a) -> int:
+    if a.action == "create":
+        return keys.create(a.user, a.days, a.managed_policy, a.yes, a.dry_run)
+    return keys.revoke(a.yes)
+
+
+def build_parser():
+    p = argparse.ArgumentParser(prog="eco")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    def add(name, fn, project=True):
+        s = sub.add_parser(name)
+        s.set_defaults(fn=fn)
+        if project:
+            s.add_argument("-p", "--project", default=".")
+        return s
+
+    s = add("config", cmd_config, project=False)
+    s.add_argument("--out")
+    s.add_argument("--upstream", action="append")
+    s.add_argument("--region", help="Bedrock region for Ergo (default us-east-1, or $ECO_BEDROCK_REGION)")
+    for name in ("coder", "orch"):
+        s = add(name, cmd_switch)
+        s.add_argument("value")
+        s.add_argument("--force", action="store_true", help="skip the cache-verification gate")
+    s = add("agents", cmd_agents)
+    s.add_argument("action", choices=["sync"])
+    s.add_argument("--agents")
+    s.add_argument("--check", action="store_true")
+    s = add("hook", cmd_hook)
+    s.add_argument("event", choices=["session-start"])
+    s = sub.add_parser("cache-test")
+    s.set_defaults(fn=cmd_cache_test)
+    s.add_argument("--base-url", required=True)
+    s.add_argument("--model", required=True)
+    s.add_argument("--api", choices=["anthropic", "openai"], default="anthropic")
+    s.add_argument("--calls", type=int, default=4)
+    s.add_argument("--prefix-tokens", type=int, default=2000)
+    s.add_argument("--min-hit-rate", type=float, default=0.8)
+    s.add_argument("--api-key", default="sk-eco-local")
+    s.add_argument("--header", action="append")
+    s.add_argument("--pattern", choices=["fixed", "growing"], default="fixed")
+    s.add_argument("--record", choices=config.BACKENDS, help="record pass/fail in the verification ledger")
+    s.add_argument("--price", help="USD per 1M tokens: input,output,cache_read,cache_write")
+    s = add("gateway", cmd_gateway, project=False)
+    s.add_argument("action", choices=["start", "stop", "status"])
+    s.add_argument("--port", type=int, default=4000)
+    s.add_argument("--config")
+    s = add("keys", cmd_keys, project=False)
+    s.add_argument("action", choices=["create", "revoke"])
+    s.add_argument("--user", default=keys.DEFAULT_USER)
+    s.add_argument("--days", type=int, default=30)
+    s.add_argument("--managed-policy", action="store_true", help="attach AmazonBedrockLimitedAccess instead of the ergo-scoped inline policy")
+    s.add_argument("--yes", action="store_true")
+    s.add_argument("--dry-run", action="store_true")
+    add("off", cmd_off)
+    add("status", cmd_status)
+    return p
+
+
+def main(argv: list[str]) -> int:
+    try:
+        a = build_parser().parse_args(argv)
+    except SystemExit as e:
+        return e.code if isinstance(e.code, int) else 2
+    return a.fn(a)
+
+
+def entry() -> None:
+    sys.exit(main(sys.argv[1:]))

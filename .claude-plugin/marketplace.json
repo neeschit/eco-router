@@ -1,0 +1,8 @@
+{
+  "name": "eco-router",
+  "owner": {"name": "local"},
+  "plugins": [
+    {"name": "eco-team", "source": "./plugin",
+     "description": "Orchestrator doctrine and an agent team on eco models."}
+  ]
+}

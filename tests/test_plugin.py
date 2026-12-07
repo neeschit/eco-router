@@ -1,0 +1,102 @@
+"""The eco-team plugin: the learning-is-fun agent team with eco models where it had Sonnet."""
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from eco_router.agents import TIER
+
+ROOT = Path(__file__).resolve().parent.parent
+PLUGIN = ROOT / "plugin"
+TOOLS = {
+    "architect": "Bash, Read, Write", "expert": "Bash, Read, Edit, Write, WebFetch, WebSearch",
+    "plan-writer": "Bash, Read, Edit, Write", "easy-plan-writer": "Bash, Read, Edit, Write",
+    "coder": "Bash, Read, Edit, Write", "engine-coder": "Bash, Read, Edit, Write",
+    "cheaper-branch-reviewer": "Bash, Read, Edit, Write", "diff-reviewer": "Bash, Read",
+    "researcher": "Bash, Read, Write, WebFetch, WebSearch", "ops": "Bash, Read, Edit, Write"}
+EFFORT = {"architect": "xhigh", "expert": "max", "plan-writer": "xhigh", "easy-plan-writer": "high",
+          "coder": "low", "engine-coder": "medium", "cheaper-branch-reviewer": "high",
+          "diff-reviewer": "low", "researcher": "high", "ops": "high"}
+FIXED = {"architect": "opus", "expert": "opus", "ops": "haiku"}
+ALLOWED_KEYS = {"name", "description", "model", "effort", "tools", "disallowedTools", "maxTurns", "skills",
+                "memory", "background", "color", "isolation", "omitClaudeMd"}   # plugin agents: no hooks/mcpServers/permissionMode
+
+
+def front(name):
+    text = (PLUGIN / "agents" / f"{name}.md").read_text()
+    block = text.split("---")[1]
+    return dict(re.findall(r"^(\w+): (.*)$", block, re.M)), text
+
+
+def test_manifest_and_marketplace():
+    m = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())
+    assert m["name"] == "eco-team" and m["description"]
+    mk = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text())
+    assert [(p["name"], p["source"]) for p in mk["plugins"]] == [("eco-team", "./plugin")]
+
+
+def test_same_ten_agents_as_learning_is_fun():
+    assert {p.stem for p in (PLUGIN / "agents").glob("*.md")} == set(TOOLS)
+
+
+@pytest.mark.parametrize("name", TOOLS)
+def test_model_is_eco_tier_where_it_was_sonnet(name):
+    fm, text = front(name)
+    want = FIXED.get(name) or f"eco-{TIER[EFFORT[name]]}"
+    assert fm["model"] == want and fm["name"] == name
+    assert "sonnet" not in text.lower()
+
+
+@pytest.mark.parametrize("name", TOOLS)
+def test_effort_and_tools_match_the_original_team(name):
+    fm, _ = front(name)
+    assert fm["effort"] == EFFORT[name] and fm["tools"] == TOOLS[name]
+
+
+@pytest.mark.parametrize("name", TOOLS)
+def test_only_plugin_safe_frontmatter(name):
+    fm, text = front(name)
+    assert set(fm) <= ALLOWED_KEYS and "cacheTtl" not in text
+
+
+@pytest.mark.parametrize("name", TOOLS)
+def test_agent_checks_where_it_is_and_reads_narrowly(name):
+    _, text = front(name)
+    assert "`Worktree:`" in text and "Read narrowly" in text
+
+
+def test_no_project_specific_leftovers():
+    blob = "".join(p.read_text() for p in PLUGIN.rglob("*") if p.is_file()).lower()
+    for bad in ("pnpm", "playwright", "lint-baseline", "learning-is-fun", "docs/plans", "template.md"):
+        assert bad not in blob, bad
+
+
+def test_session_start_hook_injects_the_doctrine():
+    hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text())["hooks"]["SessionStart"]
+    cmd = hooks[0]["hooks"][0]["command"]
+    out = subprocess.run(cmd, shell=True, capture_output=True, text=True,
+                         env={**os.environ, "CLAUDE_PLUGIN_ROOT": str(PLUGIN)})
+    assert out.returncode == 0 and out.stdout == (PLUGIN / "ORCHESTRATOR.md").read_text()
+
+
+def test_doctrine_makes_the_session_an_orchestrator():
+    d = (PLUGIN / "ORCHESTRATOR.md").read_text()
+    low = d.lower()
+    for name in TOOLS:
+        assert f"eco-team:{name}" in d, name
+    assert "never writes code" in low
+    assert "eco status" in d                                  # learns the backend from eco-router
+    assert "superpowers" in low and "do not invoke" in low    # no superpowers skills
+    assert "spec" in low and "no spec" in low                 # no spec documents
+    assert "never pass" in low and "model" in low             # the agent name sets model and effort
+    assert "never merge" in low
+    assert "do not fall back" in low                          # eco agent failure: report, stop
+    assert len(d.split()) < 900                               # read on every session start
+
+
+def test_doctrine_names_trailers_per_backend():
+    d = (PLUGIN / "ORCHESTRATOR.md").read_text()
+    assert "Amazon Ergo 1.0" in d and "DeepSeek" in d and "Claude Haiku" in d
