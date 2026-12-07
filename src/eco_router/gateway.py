@@ -41,6 +41,15 @@ def _env_file_vars() -> dict:
     return out
 
 
+KEY_VARS = {"ergo": "AWS_BEARER_TOKEN_BEDROCK", "deepseek": "DEEPSEEK_API_KEY"}
+
+
+def key_report() -> dict:
+    """Which backends have credentials. Names only; secret values never leave this module."""
+    have = {**_env_file_vars(), **os.environ}
+    return {"haiku": True, **{b: bool(have.get(v)) for b, v in KEY_VARS.items()}}
+
+
 def start(port: int, cfg: Path | None, wait: int = 180) -> int:
     if is_up(port):
         print(f"already running on :{port}")

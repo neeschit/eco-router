@@ -83,6 +83,21 @@ def cmd_gateway(a) -> int:
     return gateway.stop(a.port) if a.action == "stop" else gateway.status(a.port)
 
 
+def cmd_up(a) -> int:
+    rc = gateway.start(a.port, Path(a.config) if a.config else None)
+    if rc:
+        return rc
+    hints = {"ergo": "no key; run `eco keys create`",
+             "deepseek": f"no key; add DEEPSEEK_API_KEY to {gateway.env_file()}"}
+    for backend, ok in gateway.key_report().items():
+        print(f"  {backend}: " + ("ready" if ok else hints[backend]))
+    return 0
+
+
+def cmd_down(a) -> int:
+    return gateway.stop(a.port)
+
+
 def cmd_keys(a) -> int:
     if a.action == "create":
         return keys.create(a.user, a.days, a.managed_policy, a.yes, a.dry_run)
@@ -131,6 +146,11 @@ def build_parser():
     s.add_argument("action", choices=["start", "stop", "status"])
     s.add_argument("--port", type=int, default=4000)
     s.add_argument("--config")
+    for name, fn in (("up", cmd_up), ("down", cmd_down)):
+        s = add(name, fn, project=False)
+        s.add_argument("--port", type=int, default=4000)
+        if name == "up":
+            s.add_argument("--config")
     s = add("keys", cmd_keys, project=False)
     s.add_argument("action", choices=["create", "revoke"])
     s.add_argument("--user", default=keys.DEFAULT_USER)
