@@ -45,7 +45,7 @@ the env file `eco up` names (`~/.config/eco-router/env`), then verify and switch
 ```bash
 echo 'DEEPSEEK_API_KEY=<key>' >> ~/.config/eco-router/env
 eco verify deepseek         # cache-test gate; must pass before the coder switch
-eco coder -p <project>      # DeepSeek is the default, same as `eco coder deepseek -p <project>`
+eco coder -p <project>      # DeepSeek is the default; falls back to Haiku (and says so) if it is not verified
 eco down                    # stop the gateway
 ```
 

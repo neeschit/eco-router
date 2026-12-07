@@ -32,9 +32,10 @@ def cmd_switch(a) -> int:
     value = None if a.value == "off" else a.value
     notice = None
     if which == "coder" and not explicit:
-        value = config.DEFAULT_CODER
-        if not a.force and (why := verify.problem(value)):
-            value = "haiku"
+        value, why = proj.with_fallback(config.DEFAULT_CODER)
+        if a.force:
+            value = config.DEFAULT_CODER
+        elif why:
             notice = proj.fallback_notice(config.DEFAULT_CODER, why)
     try:
         proj.apply(_proj(a), force=a.force, **{which: value})

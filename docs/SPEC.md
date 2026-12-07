@@ -19,7 +19,7 @@ the **orchestrator**. Haiku is a third coder option, so all three can be compare
   Nothing outside `<project>/.claude/` is written. No secrets are written anywhere.
 
 ## Commands
-`eco config [--out F] [--upstream backend=URL ...]` · `eco coder [haiku|ergo|deepseek|off] -p P` (no value → `deepseek`) ·
+`eco config [--out F] [--upstream backend=URL ...]` · `eco coder [haiku|ergo|deepseek|off] -p P` (no value → `deepseek` when usable, else `haiku`) ·
 `eco orch <haiku|ergo|deepseek-flash|deepseek-pro|off> -p P` · `eco off -p P` · `eco status -p P` ·
 `eco agents sync [--check] [--agents a,b] -p P` · `eco hook session-start -p P` ·
 `eco install [--shared] -p P` ·

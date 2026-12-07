@@ -182,7 +182,8 @@ def test_orchestrator_verifies_deepseek_before_switching():
 def test_spec_documents_deepseek_as_the_default_coder():
     text = (ROOT / "docs" / "SPEC.md").read_text()
     assert "DeepSeek is the default coder" in text
-    assert "eco coder [haiku|ergo|deepseek|off] -p P" in text and "(no value → `deepseek`)" in text
+    assert "eco coder [haiku|ergo|deepseek|off] -p P" in text
+    assert "no value → `deepseek` when usable, else `haiku`" in text
 
 
 def test_gitignore_ignores_worktrees_but_not_the_build_skill():

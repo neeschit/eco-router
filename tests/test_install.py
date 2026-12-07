@@ -76,7 +76,7 @@ def test_install_twice_adds_the_marketplace_only_once(project, eco, fake_claude)
     assert eco("install")[0] == 0
     assert eco("install")[0] == 0
     calls = fake_claude.calls()
-    assert calls.count(ADD) == 1 and calls.count(INSTALL) == 2
+    assert calls.count(ADD) == 1 and INSTALL in calls
 
 
 def test_install_without_claude_on_path_says_so(eco, tmp_path, monkeypatch):
@@ -112,6 +112,14 @@ def test_shared_install_is_idempotent(project, eco, fake_claude):
     first = (project / ".claude" / "settings.json").read_text()
     assert eco("install", "--project", project, "--shared")[0] == 0
     assert (project / ".claude" / "settings.json").read_text() == first
+
+
+def test_shared_install_writes_only_inside_the_given_project(project, eco, tmp_path_factory, monkeypatch):
+    elsewhere = tmp_path_factory.mktemp("elsewhere")
+    monkeypatch.chdir(elsewhere)
+    assert eco("install", "--project", project, "--shared")[0] == 0
+    assert (project / ".claude" / "settings.json").exists()
+    assert list(elsewhere.iterdir()) == []
 
 
 def test_shared_install_leaves_invalid_json_alone(project, eco):

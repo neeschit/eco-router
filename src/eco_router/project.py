@@ -57,13 +57,17 @@ def state(project: Path) -> dict:
     return {"coder": None, "orch": None}
 
 
-def effective_coder(project: Path) -> tuple[str | None, str | None]:
-    """The coder backend that will actually run, and why it fell back (None when there is no fallback)."""
-    coder = state(project).get("coder")
+def with_fallback(coder: str | None) -> tuple[str | None, str | None]:
+    """The backend that will actually run, and why it fell back (None when it did not)."""
     if not coder:
         return None, None
     why = verify.problem(coder)
     return ("haiku", why) if why else (coder, None)
+
+
+def effective_coder(project: Path) -> tuple[str | None, str | None]:
+    """This project's coder backend that will actually run, and why it fell back."""
+    return with_fallback(state(project).get("coder"))
 
 
 def fallback_notice(coder: str, reason: str) -> str:

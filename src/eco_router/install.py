@@ -7,7 +7,6 @@ from pathlib import Path
 MARKETPLACE = "eco-router"
 MARKETPLACE_REPO = "neeschit/eco-router"
 PLUGIN = "eco-team@eco-router"
-OWNER = {"name": "neeschit"}
 SHARED_MARKETPLACE = {"source": {"source": "github", "repo": MARKETPLACE_REPO}}
 
 
