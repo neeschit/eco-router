@@ -21,8 +21,15 @@ FAKE_AWS = textwrap.dedent('''\
             print(json.dumps({"User": {"UserName": "x"}})); sys.exit(0)
         print("An error occurred (NoSuchEntity)", file=sys.stderr); sys.exit(254)
     if args[:2] == ["iam", "create-service-specific-credential"]:
-        print(json.dumps({"ServiceSpecificCredential": {"ServiceApiKeyValue": "%s",
-              "ServiceSpecificCredentialId": "ACCA123", "ExpirationDate": "2027-01-05T00:00:00Z"}}))
+        cred = {"ServiceName": "bedrock.amazonaws.com", "ServiceCredentialAlias": "bedrock-eco-router-at-1",
+                "ServiceSpecificCredentialId": "ACCA123", "UserName": "bedrock-eco-router", "Status": "Active",
+                "ExpirationDate": "2027-01-05T00:00:00Z"}
+        if os.environ.get("FAKE_AWS_SHAPE") != "nosecret":
+            cred["ServiceCredentialSecret"] = "%s"
+        print(json.dumps({"ServiceSpecificCredential": cred}))
+    elif args[:2] == ["iam", "list-service-specific-credentials"]:
+        print(json.dumps({"ServiceSpecificCredentials": [{"ServiceSpecificCredentialId": "ACCA999", "Status": "Active",
+              "ServiceCredentialAlias": "bedrock-eco-router-at-1", "ExpirationDate": "2027-01-05T00:00:00Z"}]}))
     else:
         print("{}")
 ''' % SECRET)
@@ -36,7 +43,7 @@ def aws(tmp_path, monkeypatch):
     monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv("FAKE_AWS_LOG", str(log))
     monkeypatch.setenv("ECO_ENV_FILE", str(envf))
-    monkeypatch.delenv("FAKE_AWS_FAIL", raising=False); monkeypatch.delenv("FAKE_AWS_USER_EXISTS", raising=False)
+    for v in ("FAKE_AWS_FAIL", "FAKE_AWS_USER_EXISTS", "FAKE_AWS_SHAPE"): monkeypatch.delenv(v, raising=False)
     class A:
         def calls(self): return [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
         env_file = envf
@@ -133,3 +140,30 @@ def test_revoke_deletes_the_recorded_credential(eco, aws):
 def test_revoke_without_a_recorded_key_fails_clearly(eco, aws):
     rc, _, err = eco("keys", "revoke", "--yes")
     assert rc == 2 and "no recorded key" in err
+
+
+def test_response_without_a_secret_field_does_not_crash_and_keeps_the_id(eco, aws, monkeypatch):
+    monkeypatch.setenv("FAKE_AWS_SHAPE", "nosecret")
+    rc, out, err = eco("keys", "create", "--yes")
+    assert rc == 1 and "Traceback" not in err
+    assert "ACCA123" in err and "ServiceCredentialSecret" in err and "eco keys revoke" in err
+    assert not aws.env_file.exists()
+    assert eco("keys", "revoke", "--yes")[0] == 0                       # the id was recorded, so it can be deleted
+    assert aws.calls()[-1][aws.calls()[-1].index("--service-specific-credential-id") + 1] == "ACCA123"
+
+
+def test_list_shows_ids_without_secrets(eco, aws):
+    rc, out, _ = eco("keys", "list")
+    assert rc == 0 and "ACCA999" in out and "Active" in out and "2027-01-05" in out
+    c = aws.calls()[-1]
+    assert c[1] == "list-service-specific-credentials" and c[c.index("--service-name") + 1] == "bedrock.amazonaws.com"
+    assert SECRET not in out
+
+
+def test_revoke_by_id_needs_no_record(eco, aws):
+    rc, out, _ = eco("keys", "revoke", "--id", "ACCA999", "--yes")
+    assert rc == 0
+    d = aws.calls()[-1]
+    assert d[1] == "delete-service-specific-credential"
+    assert d[d.index("--service-specific-credential-id") + 1] == "ACCA999"
+    assert d[d.index("--user-name") + 1] == "bedrock-eco-router"

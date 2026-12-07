@@ -101,7 +101,9 @@ def cmd_down(a) -> int:
 def cmd_keys(a) -> int:
     if a.action == "create":
         return keys.create(a.user, a.days, a.managed_policy, a.yes, a.dry_run)
-    return keys.revoke(a.yes)
+    if a.action == "list":
+        return keys.listing(a.user)
+    return keys.revoke(a.yes, a.id, a.user)
 
 
 def build_parser():
@@ -152,7 +154,8 @@ def build_parser():
         if name == "up":
             s.add_argument("--config")
     s = add("keys", cmd_keys, project=False)
-    s.add_argument("action", choices=["create", "revoke"])
+    s.add_argument("action", choices=["create", "revoke", "list"])
+    s.add_argument("--id", help="revoke this credential id (see `eco keys list`)")
     s.add_argument("--user", default=keys.DEFAULT_USER)
     s.add_argument("--days", type=int, default=30)
     s.add_argument("--managed-policy", action="store_true", help="attach AmazonBedrockLimitedAccess instead of the ergo-scoped inline policy")

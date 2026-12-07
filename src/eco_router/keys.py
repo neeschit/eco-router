@@ -87,21 +87,54 @@ def create(user: str, days: int, managed: bool, yes: bool, dry_run: bool) -> int
         if r.returncode != 0:
             print(f"eco: {r.stderr.strip()}", file=sys.stderr)
             return 1
-    data = json.loads(r.stdout)
-    cred = data.get("ServiceSpecificCredential", data)
-    path = _write_env(cred["ServiceApiKeyValue"])
-    _record().write_text(json.dumps({"user": user, "id": cred["ServiceSpecificCredentialId"],
-                                     "expires": cred.get("ExpirationDate")}) + "\n")
-    print(f"Created key {cred['ServiceSpecificCredentialId']} (expires {cred.get('ExpirationDate', 'n/a')}). "
+    try:
+        data = json.loads(r.stdout)
+        cred = data.get("ServiceSpecificCredential", data)
+        cred_id = cred["ServiceSpecificCredentialId"]
+    except (ValueError, KeyError, AttributeError):
+        print("eco: the key may have been created, but the aws response was not understood; run `eco keys list`",
+              file=sys.stderr)
+        return 1
+    # Record the id first: the secret is returned only once, so if anything below fails the key must stay deletable.
+    _record().write_text(json.dumps({"user": user, "id": cred_id, "expires": cred.get("ExpirationDate")}) + "\n")
+    secret = cred.get("ServiceCredentialSecret")
+    if not secret:
+        print(f"eco: key {cred_id} was created but the response had no ServiceCredentialSecret "
+              f"(fields: {', '.join(sorted(cred))}); AWS returns the secret only once. "
+              "Run `eco keys revoke` and create again.", file=sys.stderr)
+        return 1
+    path = _write_env(secret)
+    print(f"Created key {cred_id} (expires {cred.get('ExpirationDate', 'n/a')}). "
           f"Saved to {path} (mode 600); the secret is not shown.")
     return 0
 
 
-def revoke(yes: bool) -> int:
-    if not _record().exists():
-        print("eco: no recorded key to revoke (nothing created by `eco keys create` here)", file=sys.stderr)
+def listing(user: str) -> int:
+    if not shutil.which("aws"):
+        print("eco: the aws CLI was not found on PATH", file=sys.stderr)
         return 2
-    rec = json.loads(_record().read_text())
+    r = _aws(["iam", "list-service-specific-credentials", "--user-name", user,
+              "--service-name", "bedrock.amazonaws.com"])
+    if r.returncode != 0:
+        print(f"eco: {r.stderr.strip()}", file=sys.stderr)
+        return 1
+    rows = json.loads(r.stdout).get("ServiceSpecificCredentials", [])
+    for c in rows:
+        print(f"{c['ServiceSpecificCredentialId']}  {c.get('Status', '?')}  expires {c.get('ExpirationDate', 'never')}  "
+              f"{c.get('ServiceCredentialAlias', '')}")
+    if not rows:
+        print(f"no Bedrock keys for IAM user {user}")
+    return 0
+
+
+def revoke(yes: bool, cred_id: str | None = None, user: str = DEFAULT_USER) -> int:
+    if cred_id:
+        rec = {"id": cred_id, "user": user}
+    elif not _record().exists():
+        print("eco: no recorded key to revoke; use `eco keys list` and `eco keys revoke --id <id>`", file=sys.stderr)
+        return 2
+    else:
+        rec = json.loads(_record().read_text())
     if not shutil.which("aws"):
         print("eco: the aws CLI was not found on PATH", file=sys.stderr)
         return 2
@@ -113,7 +146,8 @@ def revoke(yes: bool) -> int:
     if r.returncode != 0:
         print(f"eco: {r.stderr.strip()}", file=sys.stderr)
         return 1
-    _write_env(None)
-    _record().unlink()
+    if not cred_id:
+        _write_env(None)
+        _record().unlink()
     print(f"Deleted key {rec['id']} and removed it from {gateway.env_file()}")
     return 0
