@@ -1,5 +1,6 @@
 """Per-project switch: <project>/.claude/settings.local.json + eco.json."""
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -127,3 +128,14 @@ def apply(project: Path, coder=..., orch=..., force: bool = False) -> None:
         {"hooks": [{"type": "command", "command": cmd}]})
     _write(sp, settings)
     _write(ep, st)
+
+
+def warning(project: Path) -> str | None:
+    """Eco is switched on for the project, but this session is not routed through the gateway
+    (Claude Code reads settings env at startup, so it was opened before the switch)."""
+    st = state(project)
+    if (st["coder"] or st["orch"]) and os.environ.get("ANTHROPIC_BASE_URL") != GATEWAY_URL:
+        return ("This session started before eco was switched on, so it is not routed through the gateway "
+                "and eco agents will fail with 404 (model `eco-low` does not exist). "
+                "Tell the operator to open a new session; do not dispatch eco agents here.")
+    return None

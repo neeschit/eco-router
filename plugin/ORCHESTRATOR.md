@@ -13,7 +13,8 @@ main with something to design), `eco-team:fix` (broken or worse), `eco-team:quic
 **Start of session.** Run `eco status -p <project dir>` inline. It names the coder backend (`haiku`, `ergo` or
 `deepseek`), the orchestrator model and which backends passed their cache test. No coder backend, or an unverified
 one: tell the operator to run `eco coder <backend>` (after `eco verify <backend>`), and do not dispatch
-eco agents until then. The backend decides the commit trailer you put in briefs: `Co-Authored-By: Amazon Ergo 1.0`,
+eco agents until then. A `warning` in the status means this session predates the switch and is not routed
+through the gateway: tell the operator to open a new session, and dispatch nothing. The backend decides the commit trailer you put in briefs: `Co-Authored-By: Amazon Ergo 1.0`,
 `Co-Authored-By: DeepSeek V4`, or `Co-Authored-By: Claude Haiku`.
 
 **Agents.** Dispatch with `subagent_type` set to the scoped name and never pass `model` (never pass `model`: the name

@@ -97,3 +97,18 @@ def test_writes_nothing_outside_dot_claude(project, eco):
     eco("coder", "ergo", "-p", project); eco("agents", "sync", "-p", project)
     assert settings(project)["env"]
     assert {p for p in project.rglob("*") if ".claude" not in p.parts} == before
+
+
+def test_status_warns_when_session_predates_the_switch(project, eco, monkeypatch):
+    from eco_router.config import GATEWAY_URL
+    eco("coder", "deepseek", "-p", project)
+    monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
+    st = json.loads(eco("status", "-p", project)[1])
+    assert "new session" in st["warning"]
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", GATEWAY_URL)
+    assert "warning" not in json.loads(eco("status", "-p", project)[1])
+
+
+def test_status_no_warning_when_off(project, eco, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
+    assert "warning" not in json.loads(eco("status", "-p", project)[1])

@@ -46,3 +46,9 @@ def test_foreign_hooks_survive_off(project, eco):
     assert len(settings(project)["hooks"]["SessionStart"]) == 2
     eco("off", "-p", project)
     assert settings(project)["hooks"]["SessionStart"][0]["hooks"][0]["command"] == "echo hi"
+
+
+def test_context_warns_when_session_not_on_gateway(project, eco, monkeypatch):
+    eco("coder", "ergo", "-p", project)
+    monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
+    assert "new session" in ctx(eco, project)

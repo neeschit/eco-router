@@ -44,7 +44,8 @@ def cmd_off(a) -> int:
 
 def cmd_status(a) -> int:
     import json
-    print(json.dumps({**proj.state(_proj(a)), "verified": verify.status()}))
+    w = proj.warning(_proj(a))
+    print(json.dumps({**proj.state(_proj(a)), "verified": verify.status(), **({"warning": w} if w else {})}))
     return 0
 
 

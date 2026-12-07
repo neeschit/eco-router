@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 from .agents import DEFAULT_AGENTS, agents_dir
-from .project import state
+from .project import state, warning
 
 
 def context(project: Path) -> str | None:
@@ -18,6 +18,8 @@ def context(project: Path) -> str | None:
         lines.append(f"Coder backend: {st['coder']}. When delegating, dispatch the eco agent instead of the "
                      "Claude original (same brief, same rules): " + "; ".join(pairs) + ".")
         lines.append("If an eco agent fails, report it and stop; do not fall back to the Claude agent unprompted.")
+    if (w := warning(project)):
+        lines.append("WARNING: " + w)
     return "\n".join(lines)
 
 
